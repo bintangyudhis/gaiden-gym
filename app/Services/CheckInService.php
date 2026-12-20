@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CheckIn;
+use App\Models\Member;
+use InvalidArgumentException;
+
+class CheckInService
+{
+    public function checkIn(Member $member, string $method = 'manual'): CheckIn
+    {
+        if ($member->status !== 'active') {
+            throw new InvalidArgumentException('Member tidak aktif.');
+        }
+        if (! $member->activeMembership()) {
+            throw new InvalidArgumentException('Membership member sudah berakhir atau belum ada.');
+        }
+        $open = CheckIn::query()
+            ->where('member_id', $member->id)
+            ->whereNull('checked_out_at')
+            ->whereDate('checked_in_at', now()->toDateString())
+            ->first();
+        if ($open) {
+            throw new InvalidArgumentException('Member sudah check-in dan belum check-out.');
+        }
+
+        return CheckIn::create([
+            'member_id' => $member->id,
+            'checked_in_at' => now(),
+            'method' => $method,
+        ]);
+    }
+
+    public function checkOut(Member $member): CheckIn
+    {
+        $open = CheckIn::query()
+            ->where('member_id', $member->id)
+            ->whereNull('checked_out_at')
+            ->latest('checked_in_at')
+            ->first();
+        if (! $open) {
+            throw new InvalidArgumentException('Tidak ada check-in terbuka untuk member ini.');
+        }
+        $open->update(['checked_out_at' => now()]);
+
+        return $open->refresh();
+    }
+}
