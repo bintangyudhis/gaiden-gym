@@ -19,6 +19,7 @@
         table { width:100%; border-collapse:collapse; }
         td, th { padding:10px 8px; border-bottom:1px solid #333; text-align:left; }
         form { display:grid; gap:12px; max-width:520px; }
+        label { display:grid; gap:6px; }
         input, select, textarea { padding:10px 12px; border-radius:8px; border:1px solid #444; background:#1c1c1a; color:#f5f5f0; }
         button { padding:12px; border:0; border-radius:8px; background:#b7e04a; color:#111; font-weight:700; cursor:pointer; }
         .sukses { background:#23330f; border:1px solid #b7e04a; padding:12px; border-radius:8px; }
@@ -84,18 +85,18 @@
     @endif
     <form method="post" action="{{ route('enquiry.store') }}">
         @csrf
-        <input name="name" placeholder="Nama" value="{{ old('name') }}" required>
+        <label>Nama <input name="name" placeholder="Nama" value="{{ old('name') }}" required></label>
         @error('name')<span class="error">{{ $message }}</span>@enderror
-        <input name="phone" placeholder="Nomor WhatsApp" value="{{ old('phone') }}" required>
+        <label>Nomor WhatsApp <input name="phone" placeholder="Nomor WhatsApp" value="{{ old('phone') }}" required></label>
         @error('phone')<span class="error">{{ $message }}</span>@enderror
-        <input name="email" type="email" placeholder="Email (boleh kosong)" value="{{ old('email') }}">
-        <select name="membership_package_id">
+        <label>Email (boleh kosong) <input name="email" type="email" placeholder="Email (boleh kosong)" value="{{ old('email') }}"></label>
+        <label>Paket yang diminati <select name="membership_package_id">
             <option value="">Pilih paket yang diminati</option>
             @foreach ($packages as $package)
                 <option value="{{ $package->id }}">{{ $package->name }}</option>
             @endforeach
-        </select>
-        <textarea name="message" placeholder="Pesan" rows="3">{{ old('message') }}</textarea>
+        </select></label>
+        <label>Pesan <textarea name="message" placeholder="Pesan" rows="3">{{ old('message') }}</textarea></label>
         <button type="submit">Kirim pertanyaan</button>
     </form>
 </main>
