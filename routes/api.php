@@ -1,0 +1,19 @@
+<?php
+
+use App\Http\Controllers\Api\AuthTokenController;
+use App\Http\Controllers\Api\CheckInController;
+use App\Http\Controllers\Api\GymClassController;
+use App\Http\Controllers\Api\MeController;
+use App\Http\Controllers\Api\PackageController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['throttle:10,1', 'throttle:login-email'])->post('/v1/auth/token', [AuthTokenController::class, 'store']);
+Route::get('/v1/packages', [PackageController::class, 'index']);
+Route::get('/v1/classes', [GymClassController::class, 'index']);
+
+Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
+    Route::delete('/auth/token', [AuthTokenController::class, 'destroy']);
+    Route::get('/me', [MeController::class, 'show']);
+    Route::post('/check-in', [CheckInController::class, 'store']);
+    Route::post('/check-out', [CheckInController::class, 'checkout']);
+});
