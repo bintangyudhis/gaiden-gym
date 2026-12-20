@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Models\CheckIn;
+use App\Models\Enquiry;
+use App\Models\Invoice;
+use App\Models\Member;
+use App\Models\Membership;
+use Filament\Widgets\StatsOverviewWidget;
+use Filament\Widgets\StatsOverviewWidget\Stat;
+
+class GymStatsWidget extends StatsOverviewWidget
+{
+    protected function getStats(): array
+    {
+        return [
+            Stat::make('Member aktif', (string) Member::query()->where('status', 'active')->count()),
+            Stat::make('Membership aktif', (string) Membership::query()
+                ->where('status', 'active')
+                ->whereDate('ends_at', '>=', now()->toDateString())
+                ->count()),
+            Stat::make('Check-in hari ini', (string) CheckIn::query()
+                ->whereDate('checked_in_at', now()->toDateString())
+                ->count()),
+            Stat::make('Invoice belum dibayar', (string) Invoice::query()->where('status', 'unpaid')->count()),
+            Stat::make('Enquiry baru', (string) Enquiry::query()->where('status', 'new')->count()),
+        ];
+    }
+}
