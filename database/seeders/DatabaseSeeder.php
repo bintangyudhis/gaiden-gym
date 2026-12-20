@@ -1,0 +1,100 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Enquiry;
+use App\Models\GymClass;
+use App\Models\Member;
+use App\Models\MembershipPackage;
+use App\Models\Trainer;
+use App\Models\User;
+use App\Services\MembershipService;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+class DatabaseSeeder extends Seeder
+{
+    /**
+     * Data demo fiktif untuk mencoba panel. Ganti nama, harga, dan
+     * kata sandi sebelum dipakai sungguhan.
+     */
+    public function run(): void
+    {
+        $this->call(RoleSeeder::class);
+
+        $admin = User::updateOrCreate(
+            ['email' => 'admin@gaidengym.test'],
+            ['name' => 'Admin Gaiden Gym', 'password' => Hash::make('password'), 'phone' => '081200000001'],
+        );
+        $admin->assignRole('admin');
+
+        $staff = User::updateOrCreate(
+            ['email' => 'staff@gaidengym.test'],
+            ['name' => 'Staff Gaiden Gym', 'password' => Hash::make('password'), 'phone' => '081200000002'],
+        );
+        $staff->assignRole('staff');
+
+        $packages = collect([
+            ['name' => 'Pelajar 1 Bulan', 'description' => 'Akses gym setiap hari, khusus pelajar dengan kartu pelajar aktif.', 'duration_days' => 30, 'price' => 150000, 'sort' => 1],
+            ['name' => 'Reguler 1 Bulan', 'description' => 'Akses gym dan semua kelas reguler selama 30 hari.', 'duration_days' => 30, 'price' => 250000, 'sort' => 2],
+            ['name' => 'Reguler 3 Bulan', 'description' => 'Akses gym dan semua kelas reguler selama 90 hari, lebih hemat.', 'duration_days' => 90, 'price' => 650000, 'sort' => 3],
+            ['name' => 'Tahunan', 'description' => 'Akses penuh 365 hari termasuk kelas dan satu sesi personal trainer.', 'duration_days' => 365, 'price' => 2200000, 'sort' => 4],
+        ])->map(fn (array $data) => MembershipPackage::updateOrCreate(['name' => $data['name']], $data + ['is_active' => true]));
+
+        $trainers = collect([
+            ['name' => 'Raka Pradana', 'specialty' => 'Angkat beban dan strength'],
+            ['name' => 'Sinta Maharani', 'specialty' => 'Yoga dan mobilitas'],
+            ['name' => 'Dimas Saputra', 'specialty' => 'HIIT dan conditioning'],
+        ])->map(fn (array $data) => Trainer::updateOrCreate(['name' => $data['name']], $data + ['is_active' => true]));
+
+        $classes = [
+            ['name' => 'Yoga Pagi', 'trainer' => 1, 'day_of_week' => 1, 'starts_at' => '07:00:00', 'ends_at' => '08:00:00', 'capacity' => 20],
+            ['name' => 'Strength Dasar', 'trainer' => 0, 'day_of_week' => 2, 'starts_at' => '17:00:00', 'ends_at' => '18:00:00', 'capacity' => 15],
+            ['name' => 'HIIT Sore', 'trainer' => 2, 'day_of_week' => 3, 'starts_at' => '17:30:00', 'ends_at' => '18:15:00', 'capacity' => 25],
+            ['name' => 'Yoga Pagi', 'trainer' => 1, 'day_of_week' => 5, 'starts_at' => '07:00:00', 'ends_at' => '08:00:00', 'capacity' => 20],
+            ['name' => 'Strength Lanjutan', 'trainer' => 0, 'day_of_week' => 6, 'starts_at' => '09:00:00', 'ends_at' => '10:00:00', 'capacity' => 12],
+        ];
+        foreach ($classes as $data) {
+            GymClass::updateOrCreate(
+                ['name' => $data['name'], 'day_of_week' => $data['day_of_week'], 'starts_at' => $data['starts_at']],
+                [
+                    'trainer_id' => $trainers[$data['trainer']]->id,
+                    'ends_at' => $data['ends_at'],
+                    'capacity' => $data['capacity'],
+                    'is_active' => true,
+                ],
+            );
+        }
+
+        $memberUser = User::updateOrCreate(
+            ['email' => 'member@gaidengym.test'],
+            ['name' => 'Budi Santoso', 'password' => Hash::make('password'), 'phone' => '081200000003'],
+        );
+        $memberUser->assignRole('member');
+
+        $member = Member::updateOrCreate(
+            ['email' => 'member@gaidengym.test'],
+            [
+                'user_id' => $memberUser->id,
+                'name' => 'Budi Santoso',
+                'phone' => '081200000003',
+                'joined_at' => now()->toDateString(),
+                'status' => 'active',
+            ],
+        );
+
+        if (! $member->activeMembership()) {
+            app(MembershipService::class)->activate($member, $packages[1], paid: true, paymentMethod: 'transfer');
+        }
+
+        Enquiry::firstOrCreate(
+            ['phone' => '081200000099'],
+            [
+                'name' => 'Calon Member Contoh',
+                'membership_package_id' => $packages[0]->id,
+                'message' => 'Halo, paket pelajar masih ada?',
+                'status' => 'new',
+            ],
+        );
+    }
+}
