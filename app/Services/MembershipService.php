@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Invoice;
+use App\Models\Member;
+use App\Models\Membership;
+use App\Models\MembershipPackage;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+class MembershipService
+{
+    /**
+     * Aktifkan membership baru untuk member dan buat invoice-nya.
+     * Bila member masih punya membership aktif, masa baru dimulai
+     * sesudah yang lama berakhir supaya tidak ada hari yang hilang.
+     */
+    public function activate(Member $member, MembershipPackage $package, bool $paid = false, ?string $paymentMethod = null): Membership
+    {
+        if (! $package->is_active) {
+            throw new InvalidArgumentException('Paket tidak aktif.');
+        }
+
+        return DB::transaction(function () use ($member, $package, $paid, $paymentMethod) {
+            $current = $member->activeMembership();
+            $starts = $current
+                ? $current->ends_at->copy()->addDay()
+                : now()->startOfDay();
+            $ends = $starts->copy()->addDays($package->duration_days - 1);
+
+            $membership = Membership::create([
+                'member_id' => $member->id,
+                'membership_package_id' => $package->id,
+                'starts_at' => $starts->toDateString(),
+                'ends_at' => $ends->toDateString(),
+                'status' => 'active',
+                'price_paid' => $package->price,
+            ]);
+
+            Invoice::create([
+                'member_id' => $member->id,
+                'membership_id' => $membership->id,
+                'number' => $this->nextInvoiceNumber(),
+                'amount' => $package->price,
+                'status' => $paid ? 'paid' : 'unpaid',
+                'due_date' => now()->addDays(7)->toDateString(),
+                'paid_at' => $paid ? now() : null,
+                'payment_method' => $paid ? $paymentMethod : null,
+            ]);
+
+            return $membership;
+        });
+    }
+
+    public function markPaid(Invoice $invoice, string $paymentMethod): Invoice
+    {
+        if ($invoice->status === 'paid') {
+            return $invoice;
+        }
+        if ($invoice->status === 'void') {
+            throw new InvalidArgumentException('Invoice sudah dibatalkan.');
+        }
+        $invoice->update([
+            'status' => 'paid',
+            'paid_at' => now(),
+            'payment_method' => $paymentMethod,
+        ]);
+
+        return $invoice->refresh();
+    }
+
+    /** Tandai membership yang sudah lewat tanggal akhir sebagai expired. */
+    public function expireOverdue(): int
+    {
+        return Membership::query()
+            ->where('status', 'active')
+            ->whereDate('ends_at', '<', now()->toDateString())
+            ->update(['status' => 'expired']);
+    }
+
+    private function nextInvoiceNumber(): string
+    {
+        $prefix = 'INV-'.now()->format('Ym').'-';
+        $last = Invoice::query()
+            ->where('number', 'like', $prefix.'%')
+            ->orderByDesc('number')
+            ->value('number');
+        $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
+
+        return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+    }
+}
