@@ -15,6 +15,7 @@ class MembersTable
     {
         return $table
             ->columns([
+                TextColumn::make('member_code')->label('Kode member')->searchable()->copyable(),
                 TextColumn::make('name')->label('Nama')->searchable(),
                 TextColumn::make('phone')->label('Telepon')->searchable(),
                 TextColumn::make('joined_at')->label('Gabung')->date()->sortable(),

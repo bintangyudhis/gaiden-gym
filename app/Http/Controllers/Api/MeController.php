@@ -20,6 +20,7 @@ class MeController extends Controller
                 'email' => $user->email,
                 'member' => $member ? [
                     'id' => $member->id,
+                    'member_code' => $member->member_code,
                     'status' => $member->status,
                     'joined_at' => $member->joined_at?->toDateString(),
                 ] : null,
