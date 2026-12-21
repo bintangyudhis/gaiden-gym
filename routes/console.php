@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('gym:cek-membership')->dailyAt('01:00')->withoutOverlapping();
+Schedule::command('gym:pengingat-membership')->dailyAt('08:00')->withoutOverlapping();
