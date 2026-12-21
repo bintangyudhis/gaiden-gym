@@ -44,6 +44,20 @@ class ClassBookingService
         );
     }
 
+    /** Tandai kehadiran sesudah kelas berjalan: attended atau no_show. */
+    public function markAttendance(ClassBooking $booking, bool $attended): ClassBooking
+    {
+        if ($booking->status !== 'booked') {
+            throw new InvalidArgumentException('Hanya booking aktif yang bisa ditandai kehadirannya.');
+        }
+        if ($booking->booking_date->isFuture()) {
+            throw new InvalidArgumentException('Kelasnya belum berjalan.');
+        }
+        $booking->update(['status' => $attended ? 'attended' : 'no_show']);
+
+        return $booking->refresh();
+    }
+
     public function cancel(ClassBooking $booking): ClassBooking
     {
         if ($booking->status !== 'booked') {
