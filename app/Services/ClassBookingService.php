@@ -46,6 +46,12 @@ class ClassBookingService
 
     public function cancel(ClassBooking $booking): ClassBooking
     {
+        if ($booking->status !== 'booked') {
+            throw new InvalidArgumentException('Booking ini sudah tidak aktif.');
+        }
+        if ($booking->booking_date->isPast() && ! $booking->booking_date->isToday()) {
+            throw new InvalidArgumentException('Booking yang sudah lewat tidak bisa dibatalkan.');
+        }
         $booking->update(['status' => 'cancelled']);
 
         return $booking->refresh();
