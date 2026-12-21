@@ -41,6 +41,21 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
   kelas bisa dibaca publik, data member dan check-in wajib token.
 - Perintah `gym:cek-membership` berjalan terjadwal tiap hari pukul
   01.00 untuk menandai membership yang sudah berakhir.
+- Tiap member punya kode kartu GG-000001 dan seterusnya. Staff di
+  meja depan bisa check-in member memakai kode itu lewat API.
+- Membership bisa dibekukan dari panel, misalnya member cedera.
+  Saat dicairkan lagi, tanggal akhir digeser sejumlah hari selama
+  dibekukan, jadi hari berbayar tidak hilang. Selama dibekukan,
+  member tidak bisa check-in dan booking karena membership-nya
+  tidak berstatus aktif.
+- Enquiry bisa diubah jadi member dari panel dengan tombol Jadikan
+  member. Email yang sudah terdaftar tidak dibuat dua kali.
+- Booking kelas yang sudah berjalan ditandai Hadir atau Tidak
+  hadir dari panel.
+- Perintah `gym:pengingat-membership` terjadwal tiap hari pukul
+  08.00 menampilkan member yang membership-nya berakhir dalam 7
+  hari, lengkap dengan nomor telepon, untuk dihubungi admin.
+  Pengiriman WhatsApp otomatis belum terhubung.
 
 ## Instalasi
 
@@ -99,6 +114,16 @@ Endpoint:
 - `POST /api/v1/check-in` check-in member, wajib token.
 - `POST /api/v1/check-out` check-out member, wajib token.
 - `DELETE /api/v1/auth/token` cabut token yang sedang dipakai.
+- `GET /api/v1/me/invoices` riwayat invoice member, wajib token.
+- `GET /api/v1/me/check-ins` riwayat check-in member, wajib token.
+- `GET /api/v1/bookings` booking kelas mendatang milik member.
+- `POST /api/v1/bookings` booking kelas, isi `gym_class_id` dan
+  `booking_date` format YYYY-MM-DD.
+- `DELETE /api/v1/bookings/{id}` batalkan booking milik sendiri.
+- `POST /api/v1/check-in/kode` check-in meja depan memakai kode
+  member seperti GG-000001, hanya token admin atau staff.
+- `GET /api/v1/classes` juga menampilkan `next_session_date` dan
+  `seats_left` sisa kursi sesi berikutnya.
 
 Contoh memakai token:
 
