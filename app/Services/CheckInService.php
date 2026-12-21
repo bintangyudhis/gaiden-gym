@@ -32,6 +32,16 @@ class CheckInService
         ]);
     }
 
+    public function checkInByCode(string $code): CheckIn
+    {
+        $member = Member::query()->where('member_code', strtoupper(trim($code)))->first();
+        if (! $member) {
+            throw new InvalidArgumentException('Kode member tidak ditemukan.');
+        }
+
+        return $this->checkIn($member, 'kode');
+    }
+
     public function checkOut(Member $member): CheckIn
     {
         $open = CheckIn::query()

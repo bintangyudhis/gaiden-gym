@@ -14,6 +14,7 @@ Route::get('/v1/classes', [GymClassController::class, 'index']);
 Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::delete('/auth/token', [AuthTokenController::class, 'destroy']);
     Route::get('/me', [MeController::class, 'show']);
+    Route::middleware('throttle:30,1')->post('/check-in/kode', [CheckInController::class, 'storeByCode']);
     Route::post('/check-in', [CheckInController::class, 'store']);
     Route::post('/check-out', [CheckInController::class, 'checkout']);
 });
