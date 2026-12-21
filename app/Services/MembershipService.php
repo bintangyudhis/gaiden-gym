@@ -53,6 +53,34 @@ class MembershipService
         });
     }
 
+    /** Bekukan membership aktif, misalnya member cedera atau bepergian lama. */
+    public function freeze(Membership $membership): Membership
+    {
+        if ($membership->status !== 'active') {
+            throw new InvalidArgumentException('Hanya membership aktif yang bisa dibekukan.');
+        }
+        $membership->update(['status' => 'frozen', 'frozen_at' => now()->toDateString()]);
+
+        return $membership->refresh();
+    }
+
+    /** Cairkan lagi: tanggal akhir digeser sejumlah hari selama dibekukan. */
+    public function unfreeze(Membership $membership): Membership
+    {
+        if ($membership->status !== 'frozen' || ! $membership->frozen_at) {
+            throw new InvalidArgumentException('Membership ini tidak sedang dibekukan.');
+        }
+        $days = max(0, $membership->frozen_at->diffInDays(now()->startOfDay()));
+        $membership->update([
+            'status' => 'active',
+            'frozen_at' => null,
+            'freeze_days_total' => $membership->freeze_days_total + $days,
+            'ends_at' => $membership->ends_at->copy()->addDays($days)->toDateString(),
+        ]);
+
+        return $membership->refresh();
+    }
+
     public function markPaid(Invoice $invoice, string $paymentMethod): Invoice
     {
         if ($invoice->status === 'paid') {
