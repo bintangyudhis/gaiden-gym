@@ -29,6 +29,7 @@ class MeController extends Controller
                     'starts_at' => $membership->starts_at->toDateString(),
                     'ends_at' => $membership->ends_at->toDateString(),
                     'status' => $membership->status,
+                    'days_remaining' => $membership->daysRemaining(),
                 ] : null,
             ],
         ]);
