@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['member_id', 'membership_package_id', 'starts_at', 'ends_at', 'status', 'price_paid'])]
+#[Fillable(['member_id', 'membership_package_id', 'starts_at', 'ends_at', 'status', 'frozen_at', 'freeze_days_total', 'price_paid'])]
 class Membership extends Model
 {
     use HasFactory;
@@ -18,6 +18,8 @@ class Membership extends Model
         return [
             'starts_at' => 'date',
             'ends_at' => 'date',
+            'frozen_at' => 'date',
+            'freeze_days_total' => 'integer',
             'price_paid' => 'integer'
         ];
     }
