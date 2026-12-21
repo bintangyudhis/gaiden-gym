@@ -8,10 +8,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'name', 'email', 'phone', 'gender', 'date_of_birth', 'address', 'joined_at', 'status'])]
+#[Fillable(['member_code', 'user_id', 'name', 'email', 'phone', 'gender', 'date_of_birth', 'address', 'joined_at', 'status'])]
 class Member extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::created(function (Member $member) {
+            if (! $member->member_code) {
+                $member->forceFill([
+                    'member_code' => 'GG-'.str_pad((string) $member->id, 6, '0', STR_PAD_LEFT),
+                ])->saveQuietly();
+            }
+        });
+    }
 
     protected function casts(): array
     {
