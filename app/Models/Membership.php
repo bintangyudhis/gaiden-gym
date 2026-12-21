@@ -39,6 +39,18 @@ class Membership extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    public function daysRemaining(): int
+    {
+        return max(0, now()->startOfDay()->diffInDays($this->ends_at->startOfDay(), false));
+    }
+
+    public function scopeExpiringWithin($query, int $days)
+    {
+        return $query->where('status', 'active')
+            ->whereDate('ends_at', '>=', now()->toDateString())
+            ->whereDate('ends_at', '<=', now()->addDays($days)->toDateString());
+    }
+
     public function isActiveOn(\DateTimeInterface $date): bool
     {
         return $this->status === 'active'

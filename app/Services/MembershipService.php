@@ -81,6 +81,15 @@ class MembershipService
         return $membership->refresh();
     }
 
+    /** Membership aktif yang berakhir dalam N hari, untuk daftar pengingat. */
+    public function expiringWithin(int $days = 7)
+    {
+        return Membership::query()->expiringWithin($days)
+            ->with(['member:id,name,phone,member_code', 'membershipPackage:id,name'])
+            ->orderBy('ends_at')
+            ->get();
+    }
+
     public function markPaid(Invoice $invoice, string $paymentMethod): Invoice
     {
         if ($invoice->status === 'paid') {
