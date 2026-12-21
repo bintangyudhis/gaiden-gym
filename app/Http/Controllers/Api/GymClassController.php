@@ -25,6 +25,8 @@ class GymClassController extends Controller
                 'ends_at' => substr((string) $class->ends_at, 0, 5),
                 'capacity' => $class->capacity,
                 'trainer' => $class->trainer?->name,
+                'next_session_date' => $class->nextSessionDate()->toDateString(),
+                'seats_left' => $class->seatsLeftOn($class->nextSessionDate()->toDateString()),
             ]);
 
         return response()->json(['data' => $classes]);

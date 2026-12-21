@@ -32,6 +32,27 @@ class GymClass extends Model
         return $this->hasMany(ClassBooking::class);
     }
 
+    /** Tanggal sesi berikutnya untuk kelas mingguan ini, termasuk hari ini. */
+    public function nextSessionDate(): \Illuminate\Support\Carbon
+    {
+        $date = now()->startOfDay();
+        while ((int) $date->isoFormat('E') !== $this->day_of_week) {
+            $date->addDay();
+        }
+
+        return $date;
+    }
+
+    public function seatsLeftOn(string $date): int
+    {
+        $taken = $this->bookings()
+            ->whereDate('booking_date', $date)
+            ->where('status', 'booked')
+            ->count();
+
+        return max(0, $this->capacity - $taken);
+    }
+
     public function dayName(): string
     {
         return [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'][$this->day_of_week] ?? '-';
