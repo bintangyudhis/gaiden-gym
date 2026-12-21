@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthTokenController;
 use App\Http\Controllers\Api\CheckInController;
+use App\Http\Controllers\Api\ClassBookingController;
 use App\Http\Controllers\Api\GymClassController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\PackageController;
@@ -16,5 +17,8 @@ Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::get('/me', [MeController::class, 'show']);
     Route::middleware('throttle:30,1')->post('/check-in/kode', [CheckInController::class, 'storeByCode']);
     Route::post('/check-in', [CheckInController::class, 'store']);
+    Route::get('/bookings', [ClassBookingController::class, 'index']);
+    Route::middleware('throttle:20,1')->post('/bookings', [ClassBookingController::class, 'store']);
+    Route::delete('/bookings/{booking}', [ClassBookingController::class, 'destroy']);
     Route::post('/check-out', [CheckInController::class, 'checkout']);
 });
