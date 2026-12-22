@@ -29,6 +29,7 @@ class MonthlyReport extends Command
             $this->line(sprintf('  %s: Rp%s (%d invoice)', $row['payment_method'], number_format($row['total'], 0, ',', '.'), $row['count']));
         }
         $this->line(sprintf('Tunggakan: Rp%s dari %d invoice', number_format($summary['unpaid_total'], 0, ',', '.'), $summary['unpaid_count']));
+        $this->line(sprintf('Lewat jatuh tempo: Rp%s dari %d invoice', number_format($summary['overdue_total'], 0, ',', '.'), $summary['overdue_count']));
         $this->line('Member baru: '.$summary['new_members']);
         $this->line('Membership aktif: '.$summary['active_memberships']);
         $this->line('Check-in: '.$summary['check_ins']);
