@@ -2,7 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\CheckIn;
+use App\Models\ClassBooking;
 use App\Models\Invoice;
+use App\Models\Member;
+use App\Models\Membership;
 use Illuminate\Support\Carbon;
 
 class ReportService
@@ -48,5 +52,34 @@ class ReportService
                 'count' => (int) $row->count,
             ])
             ->all();
+    }
+
+    /** Ringkasan operasional satu bulan untuk laporan pemilik. */
+    public function monthlySummary(?Carbon $month = null): array
+    {
+        $month ??= now();
+        $from = $month->copy()->startOfMonth();
+        $to = $month->copy()->endOfMonth();
+        $attended = ClassBooking::query()->where('status', 'attended')
+            ->whereBetween('booking_date', [$from->toDateString(), $to->toDateString()])->count();
+        $noShow = ClassBooking::query()->where('status', 'no_show')
+            ->whereBetween('booking_date', [$from->toDateString(), $to->toDateString()])->count();
+
+        return [
+            'month' => $month->format('Y-m'),
+            'revenue' => (int) Invoice::query()->where('status', 'paid')
+                ->whereBetween('paid_at', [$from, $to])->sum('amount'),
+            'unpaid_total' => (int) Invoice::query()->where('status', 'unpaid')->sum('amount'),
+            'unpaid_count' => Invoice::query()->where('status', 'unpaid')->count(),
+            'new_members' => Member::query()->whereBetween('joined_at', [$from->toDateString(), $to->toDateString()])->count(),
+            'active_memberships' => Membership::query()->where('status', 'active')
+                ->whereDate('ends_at', '>=', now()->toDateString())->count(),
+            'check_ins' => CheckIn::query()->whereBetween('checked_in_at', [$from, $to])->count(),
+            'class_attended' => $attended,
+            'class_no_show' => $noShow,
+            'attendance_rate' => ($attended + $noShow) > 0
+                ? round($attended / ($attended + $noShow) * 100, 1)
+                : null,
+        ];
     }
 }
