@@ -25,6 +25,7 @@ class GymStatsWidget extends StatsOverviewWidget
                 ->whereDate('checked_in_at', now()->toDateString())
                 ->count()),
             Stat::make('Invoice belum dibayar', (string) Invoice::query()->where('status', 'unpaid')->count()),
+            Stat::make('Lewat jatuh tempo', (string) Invoice::query()->overdue()->count()),
             Stat::make('Berakhir 7 hari lagi', (string) Membership::query()->expiringWithin(7)->count()),
             Stat::make('Pendapatan bulan ini', 'Rp'.number_format(
                 (int) Invoice::query()->where('status', 'paid')
