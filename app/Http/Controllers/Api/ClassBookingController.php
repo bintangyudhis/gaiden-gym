@@ -12,7 +12,7 @@ use InvalidArgumentException;
 
 class ClassBookingController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, ClassBookingService $service): JsonResponse
     {
         $member = $request->user()->member;
         if (! $member) {
@@ -29,6 +29,7 @@ class ClassBookingController extends Controller
                 'booking_date' => $b->booking_date->toDateString(),
                 'starts_at' => substr((string) $b->gymClass->starts_at, 0, 5),
                 'status' => $b->status,
+                'waitlist_position' => $service->waitlistPosition($b),
             ]);
 
         return response()->json(['data' => $bookings]);
@@ -43,9 +44,10 @@ class ClassBookingController extends Controller
         $data = $request->validate([
             'gym_class_id' => ['required', 'integer', 'exists:gym_classes,id'],
             'booking_date' => ['required', 'date_format:Y-m-d'],
+            'waitlist' => ['sometimes', 'boolean'],
         ]);
         try {
-            $booking = $service->book($member, GymClass::findOrFail($data['gym_class_id']), $data['booking_date']);
+            $booking = $service->book($member, GymClass::findOrFail($data['gym_class_id']), $data['booking_date'], (bool) ($data['waitlist'] ?? false));
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -55,6 +57,7 @@ class ClassBookingController extends Controller
             'class' => $booking->gymClass->name,
             'booking_date' => $booking->booking_date->toDateString(),
             'status' => $booking->status,
+            'waitlist_position' => $service->waitlistPosition($booking),
         ]], 201);
     }
 
