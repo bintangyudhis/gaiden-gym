@@ -61,15 +61,40 @@ class ClassBookingService
 
     public function cancel(ClassBooking $booking): ClassBooking
     {
-        if ($booking->status !== 'booked') {
+        if (! in_array($booking->status, ['booked', 'waitlisted'], true)) {
             throw new InvalidArgumentException('Booking ini sudah tidak aktif.');
         }
         if ($booking->booking_date->isPast() && ! $booking->booking_date->isToday()) {
             throw new InvalidArgumentException('Booking yang sudah lewat tidak bisa dibatalkan.');
         }
+        $wasBooked = $booking->status === 'booked';
         $booking->update(['status' => 'cancelled']);
+        if ($wasBooked) {
+            $this->promoteWaitlist($booking->gym_class_id, $booking->booking_date->toDateString());
+        }
 
         return $booking->refresh();
+    }
+
+    /** Naikkan antrean paling depan jadi booked saat ada kursi kosong. */
+    public function promoteWaitlist(int $gymClassId, string $date): ?ClassBooking
+    {
+        $class = GymClass::find($gymClassId);
+        if (! $class || $class->seatsLeftOn($date) < 1) {
+            return null;
+        }
+        $next = ClassBooking::query()
+            ->where('gym_class_id', $gymClassId)
+            ->whereDate('booking_date', $date)
+            ->where('status', 'waitlisted')
+            ->orderBy('id')
+            ->first();
+        if (! $next) {
+            return null;
+        }
+        $next->update(['status' => 'booked']);
+
+        return $next->refresh();
     }
 
     /** Urutan antrean booking waitlisted, 1 untuk yang paling depan. */
