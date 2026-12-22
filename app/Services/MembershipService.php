@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Invoice;
 use App\Models\Member;
 use App\Models\Membership;
+use App\Models\Coupon;
 use App\Models\MembershipPackage;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -16,13 +17,19 @@ class MembershipService
      * Bila member masih punya membership aktif, masa baru dimulai
      * sesudah yang lama berakhir supaya tidak ada hari yang hilang.
      */
-    public function activate(Member $member, MembershipPackage $package, bool $paid = false, ?string $paymentMethod = null): Membership
+    public function activate(Member $member, MembershipPackage $package, bool $paid = false, ?string $paymentMethod = null, ?Coupon $coupon = null): Membership
     {
         if (! $package->is_active) {
             throw new InvalidArgumentException('Paket tidak aktif.');
         }
 
-        return DB::transaction(function () use ($member, $package, $paid, $paymentMethod) {
+        return DB::transaction(function () use ($member, $package, $paid, $paymentMethod, $coupon) {
+            // Kupon dicek ulang di dalam transaksi supaya kuota tidak jebol.
+            $price = $package->price;
+            if ($coupon) {
+                $coupon = app(CouponService::class)->findUsable($coupon->code);
+                $price = $coupon->discountedPrice($package->price);
+            }
             $current = $member->activeMembership();
             $starts = $current
                 ? $current->ends_at->copy()->addDay()
@@ -35,19 +42,23 @@ class MembershipService
                 'starts_at' => $starts->toDateString(),
                 'ends_at' => $ends->toDateString(),
                 'status' => 'active',
-                'price_paid' => $package->price,
+                'price_paid' => $price,
             ]);
 
             Invoice::create([
                 'member_id' => $member->id,
                 'membership_id' => $membership->id,
                 'number' => $this->nextInvoiceNumber(),
-                'amount' => $package->price,
+                'amount' => $price,
                 'status' => $paid ? 'paid' : 'unpaid',
                 'due_date' => now()->addDays(7)->toDateString(),
                 'paid_at' => $paid ? now() : null,
                 'payment_method' => $paid ? $paymentMethod : null,
             ]);
+
+            if ($coupon) {
+                app(CouponService::class)->redeem($coupon);
+            }
 
             return $membership;
         });
