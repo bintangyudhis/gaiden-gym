@@ -7,6 +7,7 @@ use App\Models\Member;
 use App\Models\Membership;
 use App\Models\Coupon;
 use App\Models\MembershipPackage;
+use App\Models\MembershipReminder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -99,6 +100,30 @@ class MembershipService
             ->with(['member:id,name,phone,member_code', 'membershipPackage:id,name'])
             ->orderBy('ends_at')
             ->get();
+    }
+
+    /**
+     * Membership mau berakhir yang belum diingatkan hari ini.
+     * Inilah daftar yang aman dikirim ke gateway WhatsApp nanti.
+     */
+    public function pendingReminders(int $days = 7, string $channel = 'manual')
+    {
+        return $this->expiringWithin($days)->reject(
+            fn (Membership $m) => $m->reminders()
+                ->whereDate('reminded_on', now()->toDateString())
+                ->where('channel', $channel)
+                ->exists()
+        )->values();
+    }
+
+    /** Catat pengingat terkirim, aman dipanggil dua kali di hari yang sama. */
+    public function recordReminder(Membership $membership, string $channel = 'manual'): MembershipReminder
+    {
+        return MembershipReminder::firstOrCreate([
+            'membership_id' => $membership->id,
+            'reminded_on' => now()->toDateString(),
+            'channel' => $channel,
+        ]);
     }
 
     public function markPaid(Invoice $invoice, string $paymentMethod): Invoice

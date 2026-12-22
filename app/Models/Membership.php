@@ -39,6 +39,11 @@ class Membership extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(MembershipReminder::class);
+    }
+
     public function daysRemaining(): int
     {
         return max(0, now()->startOfDay()->diffInDays($this->ends_at->startOfDay(), false));
