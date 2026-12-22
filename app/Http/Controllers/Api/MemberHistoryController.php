@@ -20,7 +20,9 @@ class MemberHistoryController extends Controller
             ->get(['id', 'number', 'amount', 'status', 'due_date', 'paid_at', 'payment_method'])
             ->map(fn ($i) => [
                 'id' => $i->id, 'number' => $i->number, 'amount' => $i->amount,
-                'status' => $i->status, 'due_date' => $i->due_date?->toDateString(),
+                'status' => $i->status, 'status_label' => $i->statusLabel(),
+                'is_overdue' => $i->isOverdue(), 'days_overdue' => $i->daysOverdue(),
+                'due_date' => $i->due_date?->toDateString(),
                 'paid_at' => $i->paid_at?->toIso8601String(), 'payment_method' => $i->payment_method,
             ])]);
     }
