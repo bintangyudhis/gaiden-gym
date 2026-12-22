@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Coupon;
 use App\Models\Enquiry;
 use App\Models\GymClass;
 use App\Models\Member;
@@ -86,6 +87,18 @@ class DatabaseSeeder extends Seeder
         if (! $member->activeMembership()) {
             app(MembershipService::class)->activate($member, $packages[1], paid: true, paymentMethod: 'transfer');
         }
+
+        Coupon::updateOrCreate(
+            ['code' => 'COBA10'],
+            [
+                'name' => 'Promo contoh diskon 10 persen',
+                'discount_percent' => 10,
+                'valid_from' => now()->toDateString(),
+                'valid_until' => now()->addDays(30)->toDateString(),
+                'max_uses' => 50,
+                'is_active' => true,
+            ],
+        );
 
         Enquiry::firstOrCreate(
             ['phone' => '081200000099'],
