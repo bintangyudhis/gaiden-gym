@@ -10,7 +10,7 @@ use InvalidArgumentException;
 
 class ClassBookingService
 {
-    public function book(Member $member, GymClass $class, string $date): ClassBooking
+    public function book(Member $member, GymClass $class, string $date, bool $allowWaitlist = false): ClassBooking
     {
         if (! $class->is_active) {
             throw new InvalidArgumentException('Kelas tidak aktif.');
@@ -30,9 +30,10 @@ class ClassBookingService
             ->whereDate('booking_date', $date)
             ->where('status', 'booked')
             ->count();
-        if ($taken >= $class->capacity) {
+        if ($taken >= $class->capacity && ! $allowWaitlist) {
             throw new InvalidArgumentException('Kelas sudah penuh.');
         }
+        $status = $taken >= $class->capacity ? 'waitlisted' : 'booked';
 
         return ClassBooking::updateOrCreate(
             [
@@ -40,7 +41,7 @@ class ClassBookingService
                 'gym_class_id' => $class->id,
                 'booking_date' => $date,
             ],
-            ['status' => 'booked'],
+            ['status' => $status],
         );
     }
 
@@ -69,5 +70,20 @@ class ClassBookingService
         $booking->update(['status' => 'cancelled']);
 
         return $booking->refresh();
+    }
+
+    /** Urutan antrean booking waitlisted, 1 untuk yang paling depan. */
+    public function waitlistPosition(ClassBooking $booking): ?int
+    {
+        if ($booking->status !== 'waitlisted') {
+            return null;
+        }
+
+        return ClassBooking::query()
+            ->where('gym_class_id', $booking->gym_class_id)
+            ->whereDate('booking_date', $booking->booking_date->toDateString())
+            ->where('status', 'waitlisted')
+            ->where('id', '<=', $booking->id)
+            ->count();
     }
 }
