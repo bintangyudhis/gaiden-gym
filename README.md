@@ -74,6 +74,12 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
   baru, check-in, dan tingkat kehadiran kelas.
 - Ekspor pembukuan: `php artisan gym:ekspor-invoice --bulan=2026-12`
   menulis CSV ke `storage/app`, atau tentukan `--file=path.csv`.
+- Invoice yang belum dibayar dan sudah lewat jatuh tempo ditandai
+  Lewat jatuh tempo di panel, lengkap dengan jumlah hari terlambat
+  dan filternya. Daftar untuk ditagih: `php artisan gym:tunggakan`,
+  atau `php artisan gym:tunggakan --hari=7` untuk yang terlambat
+  minimal 7 hari. Laporan bulanan dan statistik panel ikut
+  menampilkan totalnya.
 
 ## Instalasi
 
@@ -133,6 +139,8 @@ Endpoint:
 - `POST /api/v1/check-out` check-out member, wajib token.
 - `DELETE /api/v1/auth/token` cabut token yang sedang dipakai.
 - `GET /api/v1/me/invoices` riwayat invoice member, wajib token.
+  Tiap invoice membawa `status_label`, `is_overdue`, dan
+  `days_overdue`.
 - `GET /api/v1/me/check-ins` riwayat check-in member, wajib token.
 - `GET /api/v1/bookings` booking kelas mendatang milik member.
 - `POST /api/v1/bookings` booking kelas, isi `gym_class_id` dan
