@@ -32,5 +32,35 @@ class Invoice extends Model
         return $this->belongsTo(Membership::class);
     }
 
+    /** Lewat jatuh tempo berarti belum dibayar dan tanggalnya sudah lewat. */
+    public function isOverdue(): bool
+    {
+        return $this->status === 'unpaid'
+            && $this->due_date !== null
+            && $this->due_date->lt(now()->startOfDay());
+    }
 
+    public function daysOverdue(): int
+    {
+        return $this->isOverdue()
+            ? (int) $this->due_date->diffInDays(now()->startOfDay())
+            : 0;
+    }
+
+    public function statusLabel(): string
+    {
+        return match (true) {
+            $this->isOverdue() => 'Lewat jatuh tempo',
+            $this->status === 'paid' => 'Lunas',
+            $this->status === 'void' => 'Dibatalkan',
+            default => 'Belum dibayar',
+        };
+    }
+
+    public function scopeOverdue($query)
+    {
+        return $query->where('status', 'unpaid')
+            ->whereNotNull('due_date')
+            ->whereDate('due_date', '<', now()->toDateString());
+    }
 }
