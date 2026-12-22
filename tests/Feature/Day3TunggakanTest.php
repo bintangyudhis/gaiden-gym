@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Invoice;
 use App\Models\Member;
+use App\Models\User;
 use App\Services\ReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -68,5 +69,24 @@ class Day3TunggakanTest extends TestCase
         $this->artisan('gym:tunggakan', ['--hari' => 30])
             ->expectsOutputToContain('Tidak ada invoice lewat jatuh tempo.')
             ->assertSuccessful();
+    }
+
+    public function test_member_invoice_api_marks_overdue(): void
+    {
+        $user = User::factory()->create();
+        $member = Member::factory()->create(['user_id' => $user->id]);
+        Invoice::factory()->create([
+            'member_id' => $member->id,
+            'due_date' => now()->subDays(2)->toDateString(),
+        ]);
+        Invoice::factory()->create(['due_date' => now()->subDays(9)->toDateString()]);
+
+        $this->getJson('/api/v1/me/invoices')->assertUnauthorized();
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/me/invoices')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.is_overdue', true)
+            ->assertJsonPath('data.0.days_overdue', 2)
+            ->assertJsonPath('data.0.status_label', 'Lewat jatuh tempo');
     }
 }
