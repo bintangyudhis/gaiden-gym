@@ -7,13 +7,13 @@ use Illuminate\Console\Command;
 
 class RemindExpiringMemberships extends Command
 {
-    protected $signature = 'gym:pengingat-membership {--hari=7}';
+    protected $signature = 'gym:pengingat-membership {--hari=7} {--catat : Catat sebagai sudah diingatkan hari ini}';
 
     protected $description = 'Tampilkan membership yang akan berakhir untuk dihubungi admin';
 
     public function handle(MembershipService $service): int
     {
-        $rows = $service->expiringWithin((int) $this->option('hari'));
+        $rows = $service->pendingReminders((int) $this->option('hari'));
         if ($rows->isEmpty()) {
             $this->info('Tidak ada membership yang akan berakhir.');
 
@@ -30,7 +30,14 @@ class RemindExpiringMemberships extends Command
                 $membership->daysRemaining(),
             ));
         }
-        $this->info($rows->count().' membership perlu pengingat.');
+        if ($this->option('catat')) {
+            foreach ($rows as $membership) {
+                $service->recordReminder($membership);
+            }
+            $this->info($rows->count().' membership dicatat sudah diingatkan hari ini.');
+        } else {
+            $this->info($rows->count().' membership perlu pengingat. Jalankan lagi dengan --catat sesudah menghubungi mereka.');
+        }
 
         return self::SUCCESS;
     }
