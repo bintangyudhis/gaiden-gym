@@ -119,7 +119,16 @@ class MembershipService
     /** Catat pengingat terkirim, aman dipanggil dua kali di hari yang sama. */
     public function recordReminder(Membership $membership, string $channel = 'manual'): MembershipReminder
     {
-        return MembershipReminder::firstOrCreate([
+        $existing = MembershipReminder::query()
+            ->where('membership_id', $membership->id)
+            ->whereDate('reminded_on', now()->toDateString())
+            ->where('channel', $channel)
+            ->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        return MembershipReminder::create([
             'membership_id' => $membership->id,
             'reminded_on' => now()->toDateString(),
             'channel' => $channel,
