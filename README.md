@@ -55,7 +55,25 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
 - Perintah `gym:pengingat-membership` terjadwal tiap hari pukul
   08.00 menampilkan member yang membership-nya berakhir dalam 7
   hari, lengkap dengan nomor telepon, untuk dihubungi admin.
-  Pengiriman WhatsApp otomatis belum terhubung.
+  Sesudah menghubungi mereka, jalankan lagi dengan `--catat` supaya
+  hari itu mereka tidak muncul lagi. Pengiriman WhatsApp otomatis
+  belum terhubung, catatan pengingat ini yang mencegah kirim dobel
+  saat gateway nanti disambung.
+- Kupon promo dibuat di panel menu Kupon Promo: kode, diskon
+  persen, masa berlaku, dan kuota. Aktivasi membership dengan
+  kupon membuat invoice seharga sesudah diskon dan kuota kupon
+  berkurang. Kupon kedaluwarsa atau kuotanya habis ditolak.
+  Seeder demo membuat kupon contoh COBA10.
+- Kelas yang penuh bisa dimasuki daftar tunggu lewat API dengan
+  `waitlist: true`. Begitu ada booking yang dibatalkan, antrean
+  paling depan otomatis naik jadi terdaftar. Staff juga bisa
+  menaikkan antrean manual dari panel Booking Kelas.
+- Laporan pemilik: `php artisan gym:laporan` untuk bulan ini atau
+  `php artisan gym:laporan --bulan=2026-12` untuk bulan tertentu.
+  Isinya pendapatan lunas per metode pembayaran, tunggakan, member
+  baru, check-in, dan tingkat kehadiran kelas.
+- Ekspor pembukuan: `php artisan gym:ekspor-invoice --bulan=2026-12`
+  menulis CSV ke `storage/app`, atau tentukan `--file=path.csv`.
 
 ## Instalasi
 
@@ -124,6 +142,12 @@ Endpoint:
   member seperti GG-000001, hanya token admin atau staff.
 - `GET /api/v1/classes` juga menampilkan `next_session_date` dan
   `seats_left` sisa kursi sesi berikutnya.
+- `POST /api/v1/coupons/check` cek kode kupon untuk satu paket,
+  isi `code` dan `membership_package_id`, wajib token. Balasannya
+  harga paket dan harga sesudah diskon, tanpa mencatat pemakaian.
+- `POST /api/v1/bookings` menerima `waitlist: true` untuk masuk
+  daftar tunggu saat kelas penuh. Balasan dan daftar booking
+  menampilkan `waitlist_position` urutan antrean.
 
 Contoh memakai token:
 
