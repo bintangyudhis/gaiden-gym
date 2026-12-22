@@ -71,6 +71,8 @@ class ReportService
                 ->whereBetween('paid_at', [$from, $to])->sum('amount'),
             'unpaid_total' => (int) Invoice::query()->where('status', 'unpaid')->sum('amount'),
             'unpaid_count' => Invoice::query()->where('status', 'unpaid')->count(),
+            'overdue_total' => (int) Invoice::query()->overdue()->sum('amount'),
+            'overdue_count' => Invoice::query()->overdue()->count(),
             'new_members' => Member::query()->whereBetween('joined_at', [$from->toDateString(), $to->toDateString()])->count(),
             'active_memberships' => Membership::query()->where('status', 'active')
                 ->whereDate('ends_at', '>=', now()->toDateString())->count(),
@@ -81,5 +83,18 @@ class ReportService
                 ? round($attended / ($attended + $noShow) * 100, 1)
                 : null,
         ];
+    }
+
+    /**
+     * Invoice lewat jatuh tempo, yang paling lama terlambat duluan.
+     * Batas hari dipakai admin untuk menagih yang sudah cukup lama saja.
+     */
+    public function overdueInvoices(int $minDaysOverdue = 1)
+    {
+        return Invoice::query()->overdue()
+            ->whereDate('due_date', '<=', now()->subDays(max(1, $minDaysOverdue))->toDateString())
+            ->with('member:id,name,phone,member_code')
+            ->orderBy('due_date')
+            ->get();
     }
 }
