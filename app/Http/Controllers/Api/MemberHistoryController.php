@@ -24,6 +24,7 @@ class MemberHistoryController extends Controller
                 'is_overdue' => $i->isOverdue(), 'days_overdue' => $i->daysOverdue(),
                 'due_date' => $i->due_date?->toDateString(),
                 'paid_at' => $i->paid_at?->toIso8601String(), 'payment_method' => $i->payment_method,
+                'paid_amount' => $i->paidAmount(), 'balance' => $i->balance(),
             ])]);
     }
 
