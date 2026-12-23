@@ -28,6 +28,8 @@ class InvoicesTable
                         $record->status === 'void' => 'gray',
                         default => 'warning',
                     }),
+                TextColumn::make('balance')->label('Sisa')->money('IDR')
+                    ->state(fn (Invoice $record) => $record->balance()),
                 TextColumn::make('due_date')->label('Jatuh tempo')->date()->sortable(),
                 TextColumn::make('days_overdue')->label('Terlambat')
                     ->state(fn (Invoice $record) => $record->isOverdue() ? $record->daysOverdue().' hari' : '-'),
