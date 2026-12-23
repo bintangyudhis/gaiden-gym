@@ -31,6 +31,20 @@ class PaymentService {
             return $payment;
         });
     }
+    /** Kembalikan pembayaran terkonfirmasi dan buka lagi invoice bila perlu. */
+    public function refund(Payment $payment): Payment {
+        return DB::transaction(function () use ($payment) {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status === 'refunded') { return $locked; }
+            if ($locked->status !== 'confirmed') { throw new InvalidArgumentException('Hanya pembayaran terkonfirmasi yang bisa dikembalikan.'); }
+            $locked->update(['status'=>'refunded']);
+            $invoice = $locked->invoice;
+            if ($invoice && $invoice->balance() > 0 && $invoice->status === 'paid') {
+                $invoice->update(['status'=>'unpaid','paid_at'=>null]);
+            }
+            return $locked->refresh();
+        });
+    }
     private function syncInvoice(Invoice $invoice, string $method): void {
         if ($invoice->balance() === 0) {
             $invoice->update(['status'=>'paid','paid_at'=>now(),'payment_method'=>$method]);
