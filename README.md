@@ -21,9 +21,12 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
 2. Admin menghubungi calon member, mendaftarkannya sebagai member,
    lalu mengaktifkan membership dari paket yang dipilih. Sistem
    membuat invoice otomatis dengan nomor urut per bulan.
-3. Member membayar tunai, transfer, QRIS, atau kartu di kasir. Admin
-   menandai invoice lunas di panel. Pembayaran online lewat payment
-   gateway belum terhubung, lihat bagian menghubungkan ke sistem lain.
+3. Member membayar tunai, transfer, QRIS, atau kartu di kasir, boleh
+   dicicil. Setiap pembayaran tercatat sebagai transaksi sendiri di
+   menu Pembayaran, invoice menampilkan sisa bayar, dan invoice
+   otomatis lunas begitu cicilan menutup penuh. Callback payment
+   gateway bisa masuk lewat webhook bertanda tangan, lihat bagian
+   menghubungkan ke sistem lain.
 4. Member yang membership-nya aktif bisa check-in saat datang dan
    booking kelas sesuai jadwal mingguan selama kapasitas belum penuh.
 5. Membership yang lewat tanggal akhir ditandai berakhir otomatis
@@ -80,6 +83,16 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
   atau `php artisan gym:tunggakan --hari=7` untuk yang terlambat
   minimal 7 hari. Laporan bulanan dan statistik panel ikut
   menampilkan totalnya.
+- Catat pembayaran manual atau cicilan dari terminal:
+  `php artisan gym:catat-pembayaran INV-202612-0001 100000 --metode=tunai`.
+  Pembayaran melebihi sisa invoice ditolak, referensi yang sama
+  tidak tercatat dua kali, dan pengembalian pembayaran membuka
+  invoice lunas jadi belum dibayar lagi.
+- Setiap pembayaran terkonfirmasi mengantrekan bukti bayar ke tabel
+  antrean notifikasi. Lihat antreannya dengan
+  `php artisan gym:antrean-notifikasi`, sesudah dikirim manual
+  tandai dengan `--tandai-terkirim=<id>`. Pengiriman WhatsApp
+  otomatis menunggu gateway pilihan pemilik.
 
 ## Instalasi
 
