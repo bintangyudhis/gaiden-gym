@@ -32,6 +32,28 @@ class Invoice extends Model
         return $this->belongsTo(Membership::class);
     }
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /** Total pembayaran terkonfirmasi, termasuk cicilan. */
+    public function paidAmount(): int
+    {
+        return (int) $this->payments()->confirmed()->sum('amount');
+    }
+
+    public function balance(): int
+    {
+        return max(0, $this->amount - $this->paidAmount());
+    }
+
+    public function isPartiallyPaid(): bool
+    {
+        $paid = $this->paidAmount();
+        return $paid > 0 && $paid < $this->amount;
+    }
+
     /** Lewat jatuh tempo berarti belum dibayar dan tanggalnya sudah lewat. */
     public function isOverdue(): bool
     {
