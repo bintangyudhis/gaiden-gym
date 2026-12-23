@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\ClassBookingController;
 use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\GymClassController;
 use App\Http\Controllers\Api\MeController;
+use App\Http\Controllers\Api\MemberPaymentController;
 use App\Http\Controllers\Api\MemberHistoryController;
 use App\Http\Controllers\Api\PackageController;
 use App\Http\Controllers\Api\PaymentWebhookController;
@@ -18,6 +19,7 @@ Route::get('/v1/classes', [GymClassController::class, 'index']);
 
 Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::delete('/auth/token', [AuthTokenController::class, 'destroy']);
+    Route::get('/me/payments', [MemberPaymentController::class, 'index']);
     Route::get('/me/invoices', [MemberHistoryController::class, 'invoices']);
     Route::get('/me/check-ins', [MemberHistoryController::class, 'checkIns']);
     Route::get('/me', [MeController::class, 'show']);
