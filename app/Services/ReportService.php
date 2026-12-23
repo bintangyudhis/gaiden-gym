@@ -7,6 +7,7 @@ use App\Models\ClassBooking;
 use App\Models\Invoice;
 use App\Models\Member;
 use App\Models\Membership;
+use App\Models\Payment;
 use Illuminate\Support\Carbon;
 
 class ReportService
@@ -83,6 +84,17 @@ class ReportService
                 ? round($attended / ($attended + $noShow) * 100, 1)
                 : null,
         ];
+    }
+
+    /** Total pembayaran terkonfirmasi satu bulan menurut metode. */
+    public function paymentsByMethod(?Carbon $month = null): array {
+        $month ??= now();
+        return Payment::query()->confirmed()
+            ->whereBetween('paid_at', [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()])
+            ->selectRaw('method, SUM(amount) as total, COUNT(*) as count')
+            ->groupBy('method')->orderByDesc('total')->get()
+            ->map(fn ($row)=>['method'=>$row->method,'total'=>(int)$row->total,'count'=>(int)$row->count])
+            ->all();
     }
 
     /**
