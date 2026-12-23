@@ -152,8 +152,9 @@ Endpoint:
 - `POST /api/v1/check-out` check-out member, wajib token.
 - `DELETE /api/v1/auth/token` cabut token yang sedang dipakai.
 - `GET /api/v1/me/invoices` riwayat invoice member, wajib token.
-  Tiap invoice membawa `status_label`, `is_overdue`, dan
-  `days_overdue`.
+  Tiap invoice membawa `status_label`, `is_overdue`, `days_overdue`,
+  `paid_amount`, dan `balance` sisa bayar.
+- `GET /api/v1/me/payments` riwayat pembayaran member, wajib token.
 - `GET /api/v1/me/check-ins` riwayat check-in member, wajib token.
 - `GET /api/v1/bookings` booking kelas mendatang milik member.
 - `POST /api/v1/bookings` booking kelas, isi `gym_class_id` dan
@@ -185,14 +186,19 @@ curl http://localhost:8000/api/v1/me -H "Authorization: Bearer TOKEN"
 - Aplikasi member atau mesin check-in memakai token Sanctum per
   member dari endpoint login, lalu memanggil check-in dan check-out.
   Token disimpan di aplikasi, bukan dibagikan antar member.
-- Pembayaran online belum terhubung. Untuk menyambung payment
-  gateway, buat endpoint webhook yang memverifikasi tanda tangan
-  gateway, lalu tandai invoice lunas lewat MembershipService
-  `markPaid`. Jangan menandai lunas dari parameter redirect browser.
-- Notifikasi WhatsApp belum terhubung. Enquiry dan pengingat
-  membership yang akan berakhir adalah titik sambung yang disiapkan:
-  baca tabel enquiries dan memberships, kirim lewat gateway pilihan
-  pemilik, catat hasilnya supaya tidak terkirim dua kali.
+- Webhook pembayaran siap di `POST /api/v1/payments/webhook`. Isi
+  `PAYMENT_WEBHOOK_SECRET` di `.env` server dengan rahasia acak
+  panjang, lalu gateway atau jembatan integrasi mengirim JSON
+  `invoice_number`, `reference`, `amount`, dan `gateway` dengan
+  header `X-Gaiden-Signature` berisi HMAC SHA256 atas isi mentah
+  permintaan memakai rahasia itu. Tanda tangan salah ditolak 401,
+  referensi yang sama tidak tercatat dua kali, jadi callback yang
+  diulang gateway aman. Jangan pernah menandai lunas dari parameter
+  redirect browser.
+- Notifikasi keluar mengantre di tabel `notification_outbox` dengan
+  kunci anti dobel. Worker gateway WhatsApp atau email tinggal
+  membaca baris berstatus pending, mengirimnya, lalu menandai
+  sent beserta waktu kirimnya.
 
 ## Dependensi utama
 
