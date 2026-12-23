@@ -8,9 +8,11 @@ use App\Http\Controllers\Api\GymClassController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MemberHistoryController;
 use App\Http\Controllers\Api\PackageController;
+use App\Http\Controllers\Api\PaymentWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['throttle:10,1', 'throttle:login-email'])->post('/v1/auth/token', [AuthTokenController::class, 'store']);
+Route::middleware('throttle:60,1')->post('/v1/payments/webhook', [PaymentWebhookController::class, 'store']);
 Route::get('/v1/packages', [PackageController::class, 'index']);
 Route::get('/v1/classes', [GymClassController::class, 'index']);
 
