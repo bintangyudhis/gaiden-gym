@@ -75,6 +75,7 @@ class Invoice extends Model
             $this->isOverdue() => 'Lewat jatuh tempo',
             $this->status === 'paid' => 'Lunas',
             $this->status === 'void' => 'Dibatalkan',
+            $this->isPartiallyPaid() => 'Dicicil',
             default => 'Belum dibayar',
         };
     }
