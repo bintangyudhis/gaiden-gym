@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\BodyMeasurement;
 use App\Models\Coupon;
+use App\Models\PersonalTrainingSession;
 use App\Models\Enquiry;
 use App\Models\GymClass;
 use App\Models\Member;
@@ -98,6 +100,16 @@ class DatabaseSeeder extends Seeder
                 'max_uses' => 50,
                 'is_active' => true,
             ],
+        );
+
+        BodyMeasurement::updateOrCreate(
+            ['member_id' => $member->id, 'measured_on' => now()->toDateString()],
+            ['weight_kg' => 72.5, 'height_cm' => 170, 'body_fat_percent' => 20.1, 'muscle_mass_kg' => 31.8, 'waist_cm' => 85],
+        );
+
+        PersonalTrainingSession::updateOrCreate(
+            ['member_id' => $member->id, 'trainer_id' => $trainers[0]->id, 'scheduled_at' => now()->addDay()->setTime(17, 0)],
+            ['duration_minutes' => 60, 'status' => 'scheduled', 'focus' => 'Strength dasar'],
         );
 
         Enquiry::firstOrCreate(
