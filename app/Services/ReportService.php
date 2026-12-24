@@ -7,7 +7,9 @@ use App\Models\ClassBooking;
 use App\Models\Invoice;
 use App\Models\Member;
 use App\Models\Membership;
+use App\Models\BodyMeasurement;
 use App\Models\Payment;
+use App\Models\PersonalTrainingSession;
 use Illuminate\Support\Carbon;
 
 class ReportService
@@ -83,6 +85,12 @@ class ReportService
             'attendance_rate' => ($attended + $noShow) > 0
                 ? round($attended / ($attended + $noShow) * 100, 1)
                 : null,
+            'body_measurements' => BodyMeasurement::query()
+                ->whereBetween('measured_on', [$from->toDateString(), $to->toDateString()])->count(),
+            'pt_completed' => PersonalTrainingSession::query()->where('status', 'completed')
+                ->whereBetween('scheduled_at', [$from, $to])->count(),
+            'pt_no_show' => PersonalTrainingSession::query()->where('status', 'no_show')
+                ->whereBetween('scheduled_at', [$from, $to])->count(),
         ];
     }
 
