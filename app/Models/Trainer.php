@@ -25,5 +25,10 @@ class Trainer extends Model
         return $this->hasMany(GymClass::class);
     }
 
+    public function personalTrainingSessions(): HasMany
+    {
+        return $this->hasMany(PersonalTrainingSession::class);
+    }
+
 
 }
