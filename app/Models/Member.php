@@ -71,5 +71,15 @@ class Member extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function bodyMeasurements(): HasMany
+    {
+        return $this->hasMany(BodyMeasurement::class);
+    }
+
+    public function personalTrainingSessions(): HasMany
+    {
+        return $this->hasMany(PersonalTrainingSession::class);
+    }
+
 
 }
