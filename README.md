@@ -93,6 +93,20 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
   `php artisan gym:antrean-notifikasi`, sesudah dikirim manual
   tandai dengan `--tandai-terkirim=<id>`. Pengiriman WhatsApp
   otomatis menunggu gateway pilihan pemilik.
+- Pengukuran badan member dicatat di panel menu Pengukuran Badan
+  atau lewat API member: berat, tinggi, lemak tubuh, massa otot,
+  dan lingkar pinggang. Satu catatan per hari, mencatat lagi di
+  hari yang sama berarti mengoreksi. BMI dan labelnya dihitung
+  otomatis dari berat dan tinggi. Progres satu member dari
+  terminal: `php artisan gym:progres-member GG-000001`.
+- Sesi personal training dibooking member lewat API atau dibuat
+  admin di panel menu Sesi Personal Training. Jadwal trainer dan
+  jadwal member tidak boleh bentrok dengan sesi lain yang masih
+  terjadwal. Sesudah sesi berjalan, admin menandainya Selesai
+  atau Tidak hadir dari panel. Jadwal satu hari:
+  `php artisan gym:jadwal-pt`, pengingat sesi besok berjalan
+  terjadwal tiap hari pukul 08.05 dan bisa dicek manual dengan
+  `php artisan gym:pengingat-pt`.
 
 ## Instalasi
 
@@ -170,6 +184,20 @@ Endpoint:
 - `POST /api/v1/bookings` menerima `waitlist: true` untuk masuk
   daftar tunggu saat kelas penuh. Balasan dan daftar booking
   menampilkan `waitlist_position` urutan antrean.
+- `GET /api/v1/trainers` daftar trainer aktif, publik, untuk
+  dipilih saat booking sesi personal training.
+- `GET /api/v1/me/measurements` riwayat pengukuran badan member
+  plus ringkasan `progress` perubahan berat dan BMI.
+- `POST /api/v1/me/measurements` catat pengukuran, wajib
+  `weight_kg`, sisanya opsional. Tanggal masa depan dan nilai di
+  luar batas wajar ditolak.
+- `DELETE /api/v1/me/measurements/{id}` hapus pengukuran sendiri.
+- `GET /api/v1/me/pt-sessions` sesi personal training member.
+- `POST /api/v1/me/pt-sessions` booking sesi, isi `trainer_id`
+  dan `scheduled_at` format `YYYY-MM-DD HH:mm`, opsional
+  `duration_minutes` dan `focus`. Jadwal bentrok ditolak.
+- `DELETE /api/v1/me/pt-sessions/{id}` batalkan sesi sendiri yang
+  belum berjalan.
 
 Contoh memakai token:
 
