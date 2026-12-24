@@ -37,6 +37,8 @@ class MonthlyReport extends Command
         $this->line('Membership aktif: '.$summary['active_memberships']);
         $this->line('Check-in: '.$summary['check_ins']);
         $this->line('Kehadiran kelas: '.($summary['attendance_rate'] === null ? 'belum ada data' : $summary['attendance_rate'].'%'));
+        $this->line('Pengukuran badan tercatat: '.$summary['body_measurements']);
+        $this->line(sprintf('Sesi personal training selesai: %d, tidak hadir: %d', $summary['pt_completed'], $summary['pt_no_show']));
 
         return self::SUCCESS;
     }
