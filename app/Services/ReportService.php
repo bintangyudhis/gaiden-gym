@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CheckIn;
+use App\Models\ClosureDay;
 use App\Models\Equipment;
 use App\Models\ClassBooking;
 use App\Models\Invoice;
@@ -96,6 +97,8 @@ class ReportService
             'equipment_maintenance' => Equipment::query()->where('status', 'maintenance')->count(),
             'equipment_due' => Equipment::query()->where('status', '!=', 'retired')->get()
                 ->filter(fn (Equipment $e) => $e->isMaintenanceDue())->count(),
+            'closure_days' => ClosureDay::query()
+                ->whereBetween('closed_on', [$from->toDateString(), $to->toDateString()])->count(),
         ];
     }
 
