@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthTokenController;
 use App\Http\Controllers\Api\CheckInController;
 use App\Http\Controllers\Api\ClassBookingController;
 use App\Http\Controllers\Api\CouponController;
+use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\GymClassController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MemberMeasurementController;
@@ -20,6 +21,7 @@ Route::middleware('throttle:60,1')->post('/v1/payments/webhook', [PaymentWebhook
 Route::get('/v1/packages', [PackageController::class, 'index']);
 Route::get('/v1/classes', [GymClassController::class, 'index']);
 Route::get('/v1/trainers', [TrainerController::class, 'index']);
+Route::get('/v1/equipment', [EquipmentController::class, 'index']);
 
 Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::delete('/auth/token', [AuthTokenController::class, 'destroy']);
