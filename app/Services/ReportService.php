@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CheckIn;
+use App\Models\Equipment;
 use App\Models\ClassBooking;
 use App\Models\Invoice;
 use App\Models\Member;
@@ -91,6 +92,10 @@ class ReportService
                 ->whereBetween('scheduled_at', [$from, $to])->count(),
             'pt_no_show' => PersonalTrainingSession::query()->where('status', 'no_show')
                 ->whereBetween('scheduled_at', [$from, $to])->count(),
+            'equipment_broken' => Equipment::query()->where('status', 'broken')->count(),
+            'equipment_maintenance' => Equipment::query()->where('status', 'maintenance')->count(),
+            'equipment_due' => Equipment::query()->where('status', '!=', 'retired')->get()
+                ->filter(fn (Equipment $e) => $e->isMaintenanceDue())->count(),
         ];
     }
 
