@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\BodyMeasurement;
+use App\Models\ClosureDay;
 use App\Models\Coupon;
 use App\Models\PersonalTrainingSession;
 use App\Models\Enquiry;
@@ -125,6 +126,11 @@ class DatabaseSeeder extends Seeder
                 'last_maintained_at' => now()->subDays(10)->toDateString(),
             ]);
         }
+
+        ClosureDay::updateOrCreate(
+            ['closed_on' => now()->addDays(14)->toDateString()],
+            ['name' => 'Perawatan fasilitas contoh', 'note' => 'Data demo, hapus atau ganti tanggalnya.'],
+        );
 
         Enquiry::firstOrCreate(
             ['phone' => '081200000099'],
