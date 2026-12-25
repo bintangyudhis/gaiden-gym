@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ClassBooking;
+use App\Models\ClosureDay;
 use App\Models\GymClass;
 use App\Models\Member;
 use Illuminate\Support\Carbon;
@@ -18,6 +19,9 @@ class ClassBookingService
         $day = Carbon::parse($date);
         if ($day->isPast() && ! $day->isToday()) {
             throw new InvalidArgumentException('Tanggal booking sudah lewat.');
+        }
+        if ($closure = ClosureDay::onDate($day)) {
+            throw new InvalidArgumentException('Gym tutup pada tanggal itu: '.$closure->name.'.');
         }
         if ((int) $day->isoFormat('E') !== $class->day_of_week) {
             throw new InvalidArgumentException('Kelas tidak ada pada hari itu.');
