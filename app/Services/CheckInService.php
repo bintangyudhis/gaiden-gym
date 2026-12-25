@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CheckIn;
+use App\Models\ClosureDay;
 use App\Models\Member;
 use InvalidArgumentException;
 
@@ -10,6 +11,9 @@ class CheckInService
 {
     public function checkIn(Member $member, string $method = 'manual'): CheckIn
     {
+        if ($closure = ClosureDay::onDate(now())) {
+            throw new InvalidArgumentException('Gym tutup hari ini: '.$closure->name.'.');
+        }
         if ($member->status !== 'active') {
             throw new InvalidArgumentException('Member tidak aktif.');
         }
