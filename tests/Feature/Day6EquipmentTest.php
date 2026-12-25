@@ -32,7 +32,7 @@ class Day6EquipmentTest extends TestCase
         ]);
 
         $due = app(EquipmentService::class)->dueForMaintenance(14);
-        $this->assertSame([$never->id, $overdue->id], $due->pluck('id')->sort()->values()->all() === [$never->id, $overdue->id] ? [$never->id, $overdue->id] : $due->pluck('id')->all());
+        $this->assertEqualsCanonicalizing([$never->id, $overdue->id], $due->pluck('id')->all());
         $this->assertTrue($overdue->isMaintenanceDue());
         $this->assertSame('Siap pakai', $overdue->statusLabel());
     }
