@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 Schedule::command('gym:cek-membership')->dailyAt('01:00')->withoutOverlapping();
 Schedule::command('gym:pengingat-membership')->dailyAt('08:00')->withoutOverlapping();
 Schedule::command('gym:pengingat-pt')->dailyAt('08:05')->withoutOverlapping();
+Schedule::command('gym:perawatan-alat')->weeklyOn(1, '07:30')->withoutOverlapping();
