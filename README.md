@@ -107,6 +107,24 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
   `php artisan gym:jadwal-pt`, pengingat sesi besok berjalan
   terjadwal tiap hari pukul 08.05 dan bisa dicek manual dengan
   `php artisan gym:pengingat-pt`.
+- Alat gym dicatat di panel menu Alat Gym: kode, kategori, jumlah,
+  lokasi, status siap pakai, sedang dirawat, rusak, atau tidak
+  dipakai lagi, plus interval perawatan dalam hari. Panel menandai
+  merah alat yang perawatannya jatuh tempo. Daftar yang perlu
+  dirawat: `php artisan gym:perawatan-alat` atau
+  `php artisan gym:perawatan-alat --hari=30`, dan pengecekan ini
+  terjadwal tiap Senin pukul 07.30. Tombol Mulai rawat, Selesai
+  rawat, dan Tandai rusak ada di tabel panel. Selesai rawat
+  mencatat tanggal perawatan hari itu dan alat siap dipakai lagi.
+- Hari libur gym ditetapkan di panel menu Hari Libur atau dari
+  terminal: `php artisan gym:hari-libur --tambah=2027-01-01
+  --nama="Tahun baru"`. Booking kelas dan sesi personal training
+  pada tanggal itu otomatis dibatalkan, dan check-in, booking
+  kelas, serta booking sesi baru pada tanggal libur ditolak dengan
+  alasan liburnya. Lihat libur mendatang dengan
+  `php artisan gym:hari-libur`. Membatalkan hari libur tidak
+  menghidupkan lagi booking yang sudah dibatalkan, member perlu
+  booking ulang.
 
 ## Instalasi
 
@@ -198,6 +216,10 @@ Endpoint:
   `duration_minutes` dan `focus`. Jadwal bentrok ditolak.
 - `DELETE /api/v1/me/pt-sessions/{id}` batalkan sesi sendiri yang
   belum berjalan.
+- `GET /api/v1/equipment` daftar alat gym dan statusnya, publik,
+  tanpa catatan internal perawatan. Alat yang tidak dipakai lagi
+  tidak ditampilkan.
+- `GET /api/v1/closure-days` hari libur yang akan datang, publik.
 
 Contoh memakai token:
 
