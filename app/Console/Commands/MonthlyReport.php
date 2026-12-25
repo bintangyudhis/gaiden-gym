@@ -40,6 +40,7 @@ class MonthlyReport extends Command
         $this->line('Pengukuran badan tercatat: '.$summary['body_measurements']);
         $this->line(sprintf('Sesi personal training selesai: %d, tidak hadir: %d', $summary['pt_completed'], $summary['pt_no_show']));
         $this->line(sprintf('Alat rusak: %d, sedang dirawat: %d, perawatan jatuh tempo: %d', $summary['equipment_broken'], $summary['equipment_maintenance'], $summary['equipment_due']));
+        $this->line('Hari libur bulan ini: '.$summary['closure_days']);
 
         return self::SUCCESS;
     }
