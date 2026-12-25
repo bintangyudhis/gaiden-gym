@@ -6,6 +6,7 @@ use App\Models\BodyMeasurement;
 use App\Models\Coupon;
 use App\Models\PersonalTrainingSession;
 use App\Models\Enquiry;
+use App\Models\Equipment;
 use App\Models\GymClass;
 use App\Models\Member;
 use App\Models\MembershipPackage;
@@ -111,6 +112,19 @@ class DatabaseSeeder extends Seeder
             ['member_id' => $member->id, 'trainer_id' => $trainers[0]->id, 'scheduled_at' => now()->addDay()->setTime(17, 0)],
             ['duration_minutes' => 60, 'status' => 'scheduled', 'focus' => 'Strength dasar'],
         );
+
+        foreach ([
+            ['code' => 'TM-01', 'name' => 'Treadmill', 'category' => 'Kardio', 'quantity' => 4, 'location' => 'Area kardio', 'maintenance_interval_days' => 90],
+            ['code' => 'DB-01', 'name' => 'Dumbbell set 2,5 sampai 30 kg', 'category' => 'Beban bebas', 'quantity' => 1, 'location' => 'Area beban bebas', 'maintenance_interval_days' => 180],
+            ['code' => 'SM-01', 'name' => 'Smith machine', 'category' => 'Mesin', 'quantity' => 1, 'location' => 'Area mesin', 'maintenance_interval_days' => 90],
+            ['code' => 'SP-01', 'name' => 'Sepeda statis', 'category' => 'Kardio', 'quantity' => 3, 'location' => 'Area kardio', 'maintenance_interval_days' => 60],
+        ] as $data) {
+            Equipment::updateOrCreate(['code' => $data['code']], $data + [
+                'status' => 'available',
+                'purchased_at' => now()->subMonths(6)->toDateString(),
+                'last_maintained_at' => now()->subDays(10)->toDateString(),
+            ]);
+        }
 
         Enquiry::firstOrCreate(
             ['phone' => '081200000099'],
