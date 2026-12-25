@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ClosureDay;
 use App\Models\Member;
 use App\Models\PersonalTrainingSession;
 use App\Models\Trainer;
@@ -25,6 +26,9 @@ class PersonalTrainingService
         $start = Carbon::parse($scheduledAt);
         if ($start->isPast()) {
             throw new InvalidArgumentException('Waktu sesi sudah lewat.');
+        }
+        if ($closure = ClosureDay::onDate($start)) {
+            throw new InvalidArgumentException('Gym tutup pada tanggal itu: '.$closure->name.'.');
         }
         if ($durationMinutes < 15 || $durationMinutes > 180) {
             throw new InvalidArgumentException('Durasi sesi harus antara 15 dan 180 menit.');
