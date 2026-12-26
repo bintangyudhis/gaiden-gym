@@ -25,6 +25,11 @@ class MemberHistoryController extends Controller
                 'due_date' => $i->due_date?->toDateString(),
                 'paid_at' => $i->paid_at?->toIso8601String(), 'payment_method' => $i->payment_method,
                 'paid_amount' => $i->paidAmount(), 'balance' => $i->balance(),
+                'online_payment' => ($attempt = $i->activePaymentAttempt()) ? [
+                    'order_id' => $attempt->order_id,
+                    'redirect_url' => $attempt->redirect_url,
+                    'expires_at' => $attempt->expires_at?->toIso8601String(),
+                ] : null,
             ])]);
     }
 
