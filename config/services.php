@@ -33,6 +33,20 @@ return [
         'webhook_secret' => env('PAYMENT_WEBHOOK_SECRET'),
     ],
 
+    'midtrans' => [
+        // Server key hanya di server, tidak pernah dikirim ke browser.
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'is_production' => filter_var(env('MIDTRANS_IS_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    'whatsapp' => [
+        // Endpoint API WhatsApp pihak ketiga (format target + message),
+        // contoh layanan sejenis Fonnte. Kosong berarti pengiriman nonaktif.
+        'api_url' => env('WHATSAPP_API_URL'),
+        'api_token' => env('WHATSAPP_API_TOKEN'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
