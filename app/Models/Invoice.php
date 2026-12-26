@@ -37,6 +37,19 @@ class Invoice extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function paymentAttempts(): HasMany
+    {
+        return $this->hasMany(PaymentAttempt::class);
+    }
+
+    /** Percobaan bayar online yang masih bisa dipakai member. */
+    public function activePaymentAttempt(): ?PaymentAttempt
+    {
+        return $this->paymentAttempts()->pending()
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->latest('id')->first();
+    }
+
     /** Total pembayaran terkonfirmasi, termasuk cicilan. */
     public function paidAmount(): int
     {
