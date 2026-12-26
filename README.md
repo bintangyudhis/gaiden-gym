@@ -24,9 +24,9 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
 3. Member membayar tunai, transfer, QRIS, atau kartu di kasir, boleh
    dicicil. Setiap pembayaran tercatat sebagai transaksi sendiri di
    menu Pembayaran, invoice menampilkan sisa bayar, dan invoice
-   otomatis lunas begitu cicilan menutup penuh. Callback payment
-   gateway bisa masuk lewat webhook bertanda tangan, lihat bagian
-   menghubungkan ke sistem lain.
+   otomatis lunas begitu cicilan menutup penuh. Member juga bisa
+   membayar online lewat Midtrans Snap dari aplikasi, dan invoice
+   lunas sesudah notifikasi resmi Midtrans terverifikasi masuk.
 4. Member yang membership-nya aktif bisa check-in saat datang dan
    booking kelas sesuai jadwal mingguan selama kapasitas belum penuh.
 5. Membership yang lewat tanggal akhir ditandai berakhir otomatis
@@ -88,11 +88,10 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
   Pembayaran melebihi sisa invoice ditolak, referensi yang sama
   tidak tercatat dua kali, dan pengembalian pembayaran membuka
   invoice lunas jadi belum dibayar lagi.
-- Setiap pembayaran terkonfirmasi mengantrekan bukti bayar ke tabel
-  antrean notifikasi. Lihat antreannya dengan
-  `php artisan gym:antrean-notifikasi`, sesudah dikirim manual
-  tandai dengan `--tandai-terkirim=<id>`. Pengiriman WhatsApp
-  otomatis menunggu gateway pilihan pemilik.
+- Setiap pembayaran terkonfirmasi mengantrekan bukti bayar ke antrean
+  notifikasi, yang dikirim otomatis tiap lima menit ke WhatsApp atau
+  email. Lihat antreannya di panel Antrean Notifikasi atau dengan
+  `php artisan gym:antrean-notifikasi`.
 - Pengukuran badan member dicatat di panel menu Pengukuran Badan
   atau lewat API member: berat, tinggi, lemak tubuh, massa otot,
   dan lingkar pinggang. Satu catatan per hari, mencatat lagi di
@@ -220,6 +219,13 @@ Endpoint:
   tanpa catatan internal perawatan. Alat yang tidak dipakai lagi
   tidak ditampilkan.
 - `GET /api/v1/closure-days` hari libur yang akan datang, publik.
+- `POST /api/v1/me/invoices/{id}/pay` minta tautan bayar online
+  Midtrans Snap untuk invoice sendiri, wajib token. Balasannya
+  `snap_token`, `redirect_url`, `order_id`, dan sisa yang harus
+  dibayar. Meminta tautan tidak menandai invoice lunas.
+- `POST /api/v1/payments/midtrans/notification` notifikasi resmi
+  Midtrans, dipasang sebagai Notification URL di dashboard Midtrans.
+  Signature SHA512 diverifikasi sebelum isi apa pun dipercaya.
 
 Contoh memakai token:
 
@@ -246,9 +252,27 @@ curl http://localhost:8000/api/v1/me -H "Authorization: Bearer TOKEN"
   diulang gateway aman. Jangan pernah menandai lunas dari parameter
   redirect browser.
 - Notifikasi keluar mengantre di tabel `notification_outbox` dengan
-  kunci anti dobel. Worker gateway WhatsApp atau email tinggal
-  membaca baris berstatus pending, mengirimnya, lalu menandai
-  sent beserta waktu kirimnya.
+  kunci anti dobel, lalu dikirim sungguhan oleh perintah
+  `php artisan gym:kirim-notifikasi` yang terjadwal tiap lima menit.
+  Email dikirim lewat konfigurasi `MAIL_*` Laravel. WhatsApp dikirim
+  lewat API HTTP pihak ketiga sejenis Fonnte, isi `WHATSAPP_API_URL`
+  dan `WHATSAPP_API_TOKEN` di `.env`; selama belum diisi, antrean
+  WhatsApp dibiarkan menunggu dan tidak ditandai gagal. Kegagalan
+  kirim dicatat beserta alasannya, dicoba lagi dengan jeda bertambah
+  sampai lima kali, lalu berstatus gagal dan bisa dicoba lagi dari
+  panel Antrean Notifikasi.
+- Pembayaran online memakai Midtrans Snap. Isi `MIDTRANS_SERVER_KEY`
+  dan `MIDTRANS_CLIENT_KEY` dari dashboard Midtrans menu Settings,
+  Access Keys, lalu set `MIDTRANS_IS_PRODUCTION=false` untuk sandbox
+  atau `true` untuk transaksi sungguhan. Pasang Notification URL di
+  dashboard Midtrans ke `https://domainmu/api/v1/payments/midtrans/notification`.
+  Member meminta tautan bayar lewat API, membayar di halaman Snap
+  (VA bank, QRIS, e-wallet, kartu), dan invoice hanya menjadi lunas
+  setelah notifikasi Midtrans terverifikasi signature SHA512 masuk.
+  Tiap percobaan tercatat di panel Bayar Online. Bila notifikasi
+  tidak sampai, perintah `php artisan gym:cek-pembayaran` yang
+  terjadwal tiap jam mengecek status resmi ke Midtrans dan
+  menerapkannya, jadi tidak ada pembayaran yang menggantung.
 
 ## Dependensi utama
 
