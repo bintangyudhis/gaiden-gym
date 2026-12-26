@@ -11,6 +11,8 @@ use App\Models\Equipment;
 use App\Models\GymClass;
 use App\Models\Member;
 use App\Models\MembershipPackage;
+use App\Models\NotificationOutbox;
+use App\Models\PaymentAttempt;
 use App\Models\Trainer;
 use App\Models\User;
 use App\Services\MembershipService;
@@ -131,6 +133,23 @@ class DatabaseSeeder extends Seeder
             ['closed_on' => now()->addDays(14)->toDateString()],
             ['name' => 'Perawatan fasilitas contoh', 'note' => 'Data demo, hapus atau ganti tanggalnya.'],
         );
+
+        $demoInvoice = $member->invoices()->latest('id')->first();
+        if ($demoInvoice) {
+            PaymentAttempt::updateOrCreate(
+                ['order_id' => $demoInvoice->number.'-DEMO'],
+                ['invoice_id' => $demoInvoice->id, 'gateway' => 'midtrans',
+                 'amount' => $demoInvoice->amount, 'status' => 'settled',
+                 'payment_type' => 'bank_transfer', 'settled_at' => now()->subDay()],
+            );
+            NotificationOutbox::updateOrCreate(
+                ['dedupe_key' => 'demo-bukti-bayar'],
+                ['member_id' => $member->id, 'channel' => 'whatsapp',
+                 'recipient' => $member->phone ?? '081200000000', 'template' => 'bukti_bayar',
+                 'message' => 'Halo '.$member->name.', invoice '.$demoInvoice->number.' sudah lunas. Terima kasih.',
+                 'status' => 'sent', 'sent_at' => now()->subDay(), 'attempts' => 1],
+            );
+        }
 
         Enquiry::firstOrCreate(
             ['phone' => '081200000099'],
