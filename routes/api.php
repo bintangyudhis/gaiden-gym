@@ -9,7 +9,9 @@ use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\GymClassController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MemberMeasurementController;
+use App\Http\Controllers\Api\MemberPayController;
 use App\Http\Controllers\Api\MemberPaymentController;
+use App\Http\Controllers\Api\MidtransNotificationController;
 use App\Http\Controllers\Api\PersonalTrainingController;
 use App\Http\Controllers\Api\TrainerController;
 use App\Http\Controllers\Api\MemberHistoryController;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['throttle:10,1', 'throttle:login-email'])->post('/v1/auth/token', [AuthTokenController::class, 'store']);
 Route::middleware('throttle:60,1')->post('/v1/payments/webhook', [PaymentWebhookController::class, 'store']);
+Route::middleware('throttle:120,1')->post('/v1/payments/midtrans/notification', [MidtransNotificationController::class, 'store']);
 Route::get('/v1/packages', [PackageController::class, 'index']);
 Route::get('/v1/classes', [GymClassController::class, 'index']);
 Route::get('/v1/trainers', [TrainerController::class, 'index']);
@@ -35,6 +38,7 @@ Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::middleware('throttle:20,1')->post('/me/pt-sessions', [PersonalTrainingController::class, 'store']);
     Route::delete('/me/pt-sessions/{session}', [PersonalTrainingController::class, 'destroy']);
     Route::get('/me/invoices', [MemberHistoryController::class, 'invoices']);
+    Route::middleware('throttle:20,1')->post('/me/invoices/{invoice}/pay', [MemberPayController::class, 'store']);
     Route::get('/me/check-ins', [MemberHistoryController::class, 'checkIns']);
     Route::get('/me', [MeController::class, 'show']);
     Route::middleware('throttle:30,1')->post('/check-in/kode', [CheckInController::class, 'storeByCode']);
