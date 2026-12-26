@@ -69,4 +69,15 @@ class Day7MidtransApiTest extends TestCase {
             ->assertOk();
         $this->assertSame(0, $invoice->payments()->count());
     }
+    public function test_invoice_list_shows_active_online_payment(): void {
+        $user = User::factory()->create();
+        $member = Member::factory()->create(['user_id' => $user->id]);
+        $invoice = Invoice::factory()->create(['member_id' => $member->id, 'amount' => 300000]);
+        PaymentAttempt::factory()->create([
+            'invoice_id' => $invoice->id, 'amount' => 300000, 'order_id' => 'INV-AKTIF-1',
+        ]);
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/me/invoices')
+            ->assertOk()
+            ->assertJsonPath('data.0.online_payment.order_id', 'INV-AKTIF-1');
+    }
 }

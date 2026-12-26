@@ -1,7 +1,9 @@
 <?php
 namespace Tests\Feature;
 use App\Mail\MemberNotificationMail;
+use App\Models\Member;
 use App\Models\NotificationOutbox;
+use App\Services\NotificationService;
 use App\Services\NotificationDispatcher;
 use App\Services\WhatsAppSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,5 +77,12 @@ class Day7NotificationDispatchTest extends TestCase {
         $sender = app(WhatsAppSender::class);
         $this->assertSame('6281234567890', $sender->normalize('0812-3456-7890'));
         $this->assertSame('6281234567890', $sender->normalize('+62 812 3456 7890'));
+    }
+    public function test_queue_falls_back_to_email_without_phone(): void {
+        $member = Member::factory()->create(['phone' => null, 'email' => 'tanpa-wa@contoh.test']);
+        $item = app(NotificationService::class)->queue($member, 'bukti_bayar', 'Lunas.', 'fallback-1');
+        $this->assertNotNull($item);
+        $this->assertSame('email', $item->channel);
+        $this->assertSame('tanpa-wa@contoh.test', $item->recipient);
     }
 }
