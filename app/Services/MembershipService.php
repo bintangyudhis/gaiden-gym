@@ -10,6 +10,7 @@ use App\Models\MembershipPackage;
 use App\Models\MembershipReminder;
 use App\Models\Payment;
 use Illuminate\Support\Str;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -26,6 +27,23 @@ class MembershipService
             throw new InvalidArgumentException('Paket tidak aktif.');
         }
 
+        // Nomor invoice dihitung dari nomor terakhir, dua aktivasi
+        // bersamaan bisa memilih nomor yang sama. Tabrakan unik
+        // diulang dengan nomor berikutnya, bukan jadi error 500.
+        $attempt = 0;
+        while (true) {
+            try {
+                return $this->activateOnce($member, $package, $paid, $paymentMethod, $coupon);
+            } catch (UniqueConstraintViolationException $e) {
+                if (++$attempt >= 3) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    private function activateOnce(Member $member, MembershipPackage $package, bool $paid, ?string $paymentMethod, ?Coupon $coupon): Membership
+    {
         return DB::transaction(function () use ($member, $package, $paid, $paymentMethod, $coupon) {
             // Kupon dicek ulang di dalam transaksi supaya kuota tidak jebol.
             $price = $package->price;
