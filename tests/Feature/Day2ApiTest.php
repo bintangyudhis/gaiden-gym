@@ -27,8 +27,9 @@ class Day2ApiTest extends TestCase
     public function test_booking_api_flow_and_ownership(): void
     {
         [$user, $member] = $this->memberUser();
-        $class = GymClass::factory()->create(['day_of_week' => (int) now()->isoFormat('E'), 'capacity' => 5]);
-        $today = now()->toDateString();
+        // Besok, supaya tes tidak bergantung jam jalan saat ini.
+        $class = GymClass::factory()->create(['day_of_week' => (int) now()->addDay()->isoFormat('E'), 'capacity' => 5]);
+        $today = now()->addDay()->toDateString();
 
         $id = $this->actingAs($user, 'sanctum')->postJson('/api/v1/bookings', [
             'gym_class_id' => $class->id, 'booking_date' => $today,
