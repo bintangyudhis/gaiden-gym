@@ -11,6 +11,7 @@ use App\Services\CheckInService;
 use App\Models\GymClass;
 use App\Models\Invoice;
 use App\Models\PaymentAttempt;
+use App\Models\User;
 use App\Services\ClassBookingService;
 use App\Services\CouponService;
 use App\Services\MidtransService;
@@ -256,5 +257,18 @@ class Day8AuditTest extends TestCase
         app(MidtransService::class)->createAttempt($invoice->refresh());
 
         $this->assertSame('cancelled', $stale->refresh()->status);
+    }
+
+    public function test_api_token_expires_and_replaces_same_device(): void
+    {
+        $user = User::factory()->create(['password' => 'rahasia-kuat']);
+        $payload = ['email' => $user->email, 'password' => 'rahasia-kuat', 'device_name' => 'hp'];
+
+        $this->postJson('/api/v1/auth/token', $payload)->assertOk()->assertJsonStructure(['token', 'expires_at']);
+        $this->postJson('/api/v1/auth/token', $payload)->assertOk();
+
+        $this->assertSame(1, $user->tokens()->count());
+        $this->assertNotNull($user->tokens()->first()->expires_at);
+        $this->assertTrue($user->tokens()->first()->expires_at->between(now()->addDays(29), now()->addDays(31)));
     }
 }

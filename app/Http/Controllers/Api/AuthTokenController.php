@@ -15,19 +15,28 @@ class AuthTokenController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'password' => ['required', 'string', 'max:255'],
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
 
         $user = User::query()->where('email', $data['email'])->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        // Hash dummy supaya waktu respons tidak membocorkan
+        // apakah email terdaftar atau tidak.
+        $hash = $user?->password ?? '$2y$12$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+        if (! $user || ! Hash::check($data['password'], $hash)) {
             throw ValidationException::withMessages([
                 'email' => ['Email atau kata sandi salah.'],
             ]);
         }
 
+        $device = $data['device_name'] ?? 'api';
+        // Login ulang di perangkat yang sama mencabut token lamanya,
+        // dan token baru berlaku 30 hari, bukan selamanya.
+        $user->tokens()->where('name', $device)->delete();
+
         return response()->json([
-            'token' => $user->createToken($data['device_name'] ?? 'api')->plainTextToken,
+            'token' => $user->createToken($device, ['*'], now()->addDays(30))->plainTextToken,
+            'expires_at' => now()->addDays(30)->toIso8601String(),
         ]);
     }
 
