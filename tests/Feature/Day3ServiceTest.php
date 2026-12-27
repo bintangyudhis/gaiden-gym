@@ -53,9 +53,9 @@ class Day3ServiceTest extends TestCase
     {
         $service = app(ClassBookingService::class);
         $class = GymClass::factory()->create([
-            'day_of_week' => (int) now()->isoFormat('E'), 'capacity' => 1,
+            'day_of_week' => (int) now()->addDay()->isoFormat('E'), 'capacity' => 1,
         ]);
-        $today = now()->toDateString();
+        $today = now()->addDay()->toDateString();
         $first = Member::factory()->create();
         Membership::factory()->create(['member_id' => $first->id]);
         $second = Member::factory()->create();

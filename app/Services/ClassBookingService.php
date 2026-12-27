@@ -168,4 +168,36 @@ class ClassBookingService
                     ->where('id', '<=', $booking->id)))
             ->count();
     }
+
+    /**
+     * Posisi antrean banyak booking sekaligus dalam satu query,
+     * untuk daftar booking member.
+     *
+     * @param  iterable<ClassBooking>  $bookings
+     * @return array<int, int|null> id booking => posisi antrean
+     */
+    public function waitlistPositions(iterable $bookings): array
+    {
+        $waitlisted = collect($bookings)->filter(fn (ClassBooking $b) => $b->status === 'waitlisted');
+        if ($waitlisted->isEmpty()) {
+            return collect($bookings)->mapWithKeys(fn (ClassBooking $b) => [$b->id => null])->all();
+        }
+        $queue = ClassBooking::query()
+            ->whereIn('gym_class_id', $waitlisted->pluck('gym_class_id')->unique())
+            ->whereIn('booking_date', $waitlisted->map(fn (ClassBooking $b) => $b->booking_date->toDateString())->unique())
+            ->where('status', 'waitlisted')
+            ->orderByRaw('waitlisted_at IS NULL, waitlisted_at, id')
+            ->get(['id', 'gym_class_id', 'booking_date']);
+        $positions = [];
+        $counters = [];
+        foreach ($queue as $row) {
+            $key = $row->gym_class_id.'|'.$row->booking_date->toDateString();
+            $counters[$key] = ($counters[$key] ?? 0) + 1;
+            $positions[$row->id] = $counters[$key];
+        }
+
+        return collect($bookings)
+            ->mapWithKeys(fn (ClassBooking $b) => [$b->id => $positions[$b->id] ?? null])
+            ->all();
+    }
 }

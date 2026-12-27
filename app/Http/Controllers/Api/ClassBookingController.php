@@ -18,18 +18,19 @@ class ClassBookingController extends Controller
         if (! $member) {
             return response()->json(['message' => 'Akun ini belum terhubung ke data member.'], 422);
         }
-        $bookings = $member->classBookings()
+        $rows = $member->classBookings()
             ->with('gymClass:id,name,starts_at,ends_at')
             ->whereDate('booking_date', '>=', now()->toDateString())
             ->orderBy('booking_date')
-            ->get()
-            ->map(fn (ClassBooking $b) => [
+            ->get();
+        $positions = $service->waitlistPositions($rows);
+        $bookings = $rows->map(fn (ClassBooking $b) => [
                 'id' => $b->id,
                 'class' => $b->gymClass->name,
                 'booking_date' => $b->booking_date->toDateString(),
                 'starts_at' => substr((string) $b->gymClass->starts_at, 0, 5),
                 'status' => $b->status,
-                'waitlist_position' => $service->waitlistPosition($b),
+                'waitlist_position' => $positions[$b->id] ?? null,
             ]);
 
         return response()->json(['data' => $bookings]);

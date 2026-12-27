@@ -50,9 +50,9 @@ class Day3ApiTest extends TestCase
         [$firstUser] = $this->memberUser();
         [$secondUser] = $this->memberUser();
         $class = GymClass::factory()->create([
-            'day_of_week' => (int) now()->isoFormat('E'), 'capacity' => 1,
+            'day_of_week' => (int) now()->addDay()->isoFormat('E'), 'capacity' => 1,
         ]);
-        $today = now()->toDateString();
+        $today = now()->addDay()->toDateString();
 
         $this->actingAs($firstUser, 'sanctum')->postJson('/api/v1/bookings', [
             'gym_class_id' => $class->id, 'booking_date' => $today,
