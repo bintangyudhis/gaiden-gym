@@ -125,12 +125,15 @@ class MembershipService
      */
     public function pendingReminders(int $days = 7, string $channel = 'manual')
     {
-        return $this->expiringWithin($days)->reject(
-            fn (Membership $m) => $m->reminders()
-                ->whereDate('reminded_on', now()->toDateString())
-                ->where('channel', $channel)
-                ->exists()
-        )->values();
+        $expiring = $this->expiringWithin($days);
+        $reminded = MembershipReminder::query()
+            ->whereIn('membership_id', $expiring->pluck('id'))
+            ->whereDate('reminded_on', now()->toDateString())
+            ->where('channel', $channel)
+            ->pluck('membership_id')
+            ->flip();
+
+        return $expiring->reject(fn (Membership $m) => $reminded->has($m->id))->values();
     }
 
     /** Catat pengingat terkirim, aman dipanggil dua kali di hari yang sama. */
@@ -145,7 +148,7 @@ class MembershipService
             return $existing;
         }
 
-        return MembershipReminder::create([
+        return MembershipReminder::firstOrCreate([
             'membership_id' => $membership->id,
             'reminded_on' => now()->toDateString(),
             'channel' => $channel,
