@@ -27,15 +27,22 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Seeder demo tidak boleh jalan di produksi, kata sandi
+        // contohnya sudah diketahui semua orang dari README.
+        if (app()->environment('production')) {
+            $this->command?->error('Seeder demo ditolak di lingkungan produksi.');
+
+            return;
+        }
         $this->call(RoleSeeder::class);
 
-        $admin = User::updateOrCreate(
+        $admin = User::firstOrCreate(
             ['email' => 'admin@gaidengym.test'],
             ['name' => 'Admin Gaiden Gym', 'password' => Hash::make('password'), 'phone' => '081200000001'],
         );
         $admin->assignRole('admin');
 
-        $staff = User::updateOrCreate(
+        $staff = User::firstOrCreate(
             ['email' => 'staff@gaidengym.test'],
             ['name' => 'Staff Gaiden Gym', 'password' => Hash::make('password'), 'phone' => '081200000002'],
         );
@@ -73,7 +80,7 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $memberUser = User::updateOrCreate(
+        $memberUser = User::firstOrCreate(
             ['email' => 'member@gaidengym.test'],
             ['name' => 'Budi Santoso', 'password' => Hash::make('password'), 'phone' => '081200000003'],
         );
