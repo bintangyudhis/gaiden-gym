@@ -14,6 +14,7 @@ use App\Models\PaymentAttempt;
 use App\Models\User;
 use App\Services\ClassBookingService;
 use App\Services\ClosureService;
+use App\Services\ReportService;
 use App\Services\CouponService;
 use App\Services\MidtransService;
 use App\Models\Trainer;
@@ -344,5 +345,16 @@ class Day8AuditTest extends TestCase
         $this->assertDatabaseHas('notification_outbox', [
             'dedupe_key' => 'hari-libur:'.$date->toDateString().':'.$member->id,
         ]);
+    }
+
+    public function test_monthly_summary_unpaid_total_counts_balance_only(): void
+    {
+        $invoice = Invoice::factory()->create(['amount' => 300000, 'status' => 'unpaid']);
+        app(PaymentService::class)->record($invoice, 100000, 'tunai', 'REF-CICIL-AUDIT');
+
+        $summary = app(ReportService::class)->monthlySummary();
+
+        $this->assertSame(200000, $summary['unpaid_total']);
+        $this->assertSame(1, $summary['unpaid_count']);
     }
 }

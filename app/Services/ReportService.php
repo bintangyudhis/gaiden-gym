@@ -24,16 +24,23 @@ class ReportService
      */
     public function monthlyRevenue(int $months = 6): array
     {
+        $months = max(1, $months);
+        $from = now()->startOfMonth()->subMonths($months - 1);
+        // Satu query untuk semua bulan, pengelompokan di PHP supaya
+        // tidak bergantung fungsi tanggal khas SQLite atau MySQL.
+        $paid = Invoice::query()->where('status', 'paid')
+            ->whereBetween('paid_at', [$from, now()->endOfMonth()])
+            ->get(['amount', 'paid_at'])
+            ->groupBy(fn (Invoice $i) => $i->paid_at->format('Y-m'));
         $rows = [];
         for ($i = $months - 1; $i >= 0; $i--) {
             $start = now()->startOfMonth()->subMonths($i);
-            $query = Invoice::query()->where('status', 'paid')
-                ->whereBetween('paid_at', [$start, $start->copy()->endOfMonth()]);
+            $group = $paid->get($start->format('Y-m'), collect());
             $rows[] = [
                 'month' => $start->format('Y-m'),
                 'label' => $start->translatedFormat('M Y'),
-                'total' => (int) (clone $query)->sum('amount'),
-                'count' => (clone $query)->count(),
+                'total' => (int) $group->sum('amount'),
+                'count' => $group->count(),
             ];
         }
 
@@ -74,12 +81,18 @@ class ReportService
             'month' => $month->format('Y-m'),
             'revenue' => (int) Invoice::query()->where('status', 'paid')
                 ->whereBetween('paid_at', [$from, $to])->sum('amount'),
-            'unpaid_total' => (int) Invoice::query()->where('status', 'unpaid')->sum('amount'),
+            // Total tunggakan adalah sisa bayar, bukan nilai invoice
+            // penuh, cicilan yang sudah masuk tidak ditagih lagi.
+            'unpaid_total' => max(0, (int) Invoice::query()->where('status', 'unpaid')->sum('amount')
+                - (int) Payment::query()->confirmed()
+                    ->whereHas('invoice', fn ($q) => $q->where('status', 'unpaid'))
+                    ->sum('amount')),
             'unpaid_count' => Invoice::query()->where('status', 'unpaid')->count(),
             'overdue_total' => (int) Invoice::query()->overdue()->sum('amount'),
             'overdue_count' => Invoice::query()->overdue()->count(),
             'new_members' => Member::query()->whereBetween('joined_at', [$from->toDateString(), $to->toDateString()])->count(),
             'active_memberships' => Membership::query()->where('status', 'active')
+                ->whereDate('starts_at', '<=', now()->toDateString())
                 ->whereDate('ends_at', '>=', now()->toDateString())->count(),
             'check_ins' => CheckIn::query()->whereBetween('checked_in_at', [$from, $to])->count(),
             'class_attended' => $attended,
