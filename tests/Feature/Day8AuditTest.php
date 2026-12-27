@@ -413,4 +413,17 @@ class Day8AuditTest extends TestCase
         $this->expectExceptionMessage('belum mulai');
         app(MembershipService::class)->freeze($membership);
     }
+
+    public function test_invoice_export_neutralizes_spreadsheet_formula(): void
+    {
+        $member = Member::factory()->create(['name' => '=HYPERLINK("http://jahat.example")']);
+        Invoice::factory()->create(['member_id' => $member->id]);
+        $file = tempnam(sys_get_temp_dir(), 'invoice-').'.csv';
+
+        $this->artisan('gym:ekspor-invoice', ['--file' => $file])->assertSuccessful();
+        $csv = file_get_contents($file);
+        unlink($file);
+
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+    }
 }

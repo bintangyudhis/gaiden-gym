@@ -39,7 +39,7 @@ class ExportInvoices extends Command
             foreach ($invoices as $invoice) {
                 fputcsv($handle, [
                     $invoice->number,
-                    $invoice->member?->name,
+                    self::amanCsv($invoice->member?->name),
                     $invoice->member?->member_code,
                     $invoice->amount,
                     $invoice->status,
@@ -54,5 +54,18 @@ class ExportInvoices extends Command
         $this->info($count.' invoice diekspor ke '.$file);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Nama yang diawali = + - @ atau tab bisa dibaca aplikasi
+     * spreadsheet sebagai formula, jadi diberi awalan kutip tunggal.
+     */
+    private static function amanCsv(?string $value): ?string
+    {
+        if ($value !== null && $value !== '' && str_contains("=+-@\t\r", $value[0])) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }
