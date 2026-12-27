@@ -10,8 +10,10 @@ use App\Models\MembershipPackage;
 use App\Services\CheckInService;
 use App\Models\GymClass;
 use App\Models\Invoice;
+use App\Models\PaymentAttempt;
 use App\Services\ClassBookingService;
 use App\Services\CouponService;
+use App\Services\MidtransService;
 use App\Models\Trainer;
 use App\Services\MembershipService;
 use App\Services\PaymentService;
@@ -191,5 +193,49 @@ class Day8AuditTest extends TestCase
         $this->assertSame('unpaid', $invoice->status);
         $this->assertNull($invoice->payment_method);
         $this->assertDatabaseHas('notification_outbox', ['dedupe_key' => 'refund:REF-REFUND']);
+    }
+
+    public function test_settled_attempt_is_not_downgraded_by_late_notification(): void
+    {
+        $invoice = Invoice::factory()->create(['amount' => 100000]);
+        $attempt = PaymentAttempt::factory()->create([
+            'invoice_id' => $invoice->id, 'amount' => 100000, 'order_id' => 'ORDER-AUDIT-1',
+        ]);
+        $service = app(MidtransService::class);
+        $service->applyResult($attempt, ['transaction_status' => 'settlement', 'gross_amount' => '100000.00']);
+        $service->applyResult($attempt->refresh(), ['transaction_status' => 'expire', 'gross_amount' => '100000.00']);
+
+        $this->assertSame('settled', $attempt->refresh()->status);
+        $this->assertSame('paid', $invoice->refresh()->status);
+    }
+
+    public function test_midtrans_refund_reopens_invoice(): void
+    {
+        $invoice = Invoice::factory()->create(['amount' => 100000]);
+        $attempt = PaymentAttempt::factory()->create([
+            'invoice_id' => $invoice->id, 'amount' => 100000, 'order_id' => 'ORDER-AUDIT-2',
+        ]);
+        $service = app(MidtransService::class);
+        $service->applyResult($attempt, ['transaction_status' => 'settlement', 'gross_amount' => '100000.00']);
+        $service->applyResult($attempt->refresh(), ['transaction_status' => 'refund', 'gross_amount' => '100000.00']);
+
+        $this->assertSame('refunded', $attempt->refresh()->status);
+        $this->assertSame('unpaid', $invoice->refresh()->status);
+        $this->assertSame(100000, $invoice->balance());
+    }
+
+    public function test_midtrans_amount_mismatch_is_not_recorded(): void
+    {
+        $invoice = Invoice::factory()->create(['amount' => 100000]);
+        $attempt = PaymentAttempt::factory()->create([
+            'invoice_id' => $invoice->id, 'amount' => 100000, 'order_id' => 'ORDER-AUDIT-3',
+        ]);
+
+        app(MidtransService::class)->applyResult($attempt, [
+            'transaction_status' => 'settlement', 'gross_amount' => '50000.00',
+        ]);
+
+        $this->assertSame(0, $invoice->payments()->count());
+        $this->assertSame('unpaid', $invoice->refresh()->status);
     }
 }

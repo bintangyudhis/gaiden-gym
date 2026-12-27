@@ -3,6 +3,8 @@ namespace App\Services;
 use App\Models\Invoice;
 use App\Models\PaymentAttempt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
@@ -99,6 +101,7 @@ class MidtransService {
             'expire' => 'expired',
             'cancel' => 'cancelled',
             'deny', 'failure' => 'failed',
+            'refund', 'partial_refund', 'chargeback', 'partial_chargeback' => 'refunded',
             default => 'pending',
         };
     }
@@ -120,22 +123,51 @@ class MidtransService {
      * Aman dipanggil berulang: referensi order_id tidak tercatat dua kali.
      */
     public function applyResult(PaymentAttempt $attempt, array $payload): PaymentAttempt {
-        $status = $this->mapStatus($payload);
-        $attempt->update([
-            'status' => $status,
-            'payment_type' => $payload['payment_type'] ?? $attempt->payment_type,
-            'settled_at' => $status === 'settled' ? ($attempt->settled_at ?? now()) : $attempt->settled_at,
-        ]);
-        if ($status === 'settled') {
-            $amount = (int) round((float) ($payload['gross_amount'] ?? $attempt->amount));
-            $invoice = $attempt->invoice;
-            if ($invoice && $amount > 0 && $amount <= $invoice->balance()) {
-                app(PaymentService::class)->record(
-                    $invoice, $amount, 'gateway', $attempt->order_id, 'midtrans',
-                    'Pembayaran online Midtrans'
-                );
+        return DB::transaction(function () use ($attempt, $payload) {
+            $locked = PaymentAttempt::whereKey($attempt->id)->lockForUpdate()->firstOrFail();
+            $status = $this->mapStatus($payload);
+            // Lunas adalah status akhir. Notifikasi menyusul yang
+            // terlambat tidak boleh menurunkannya, kecuali refund.
+            if ($locked->status === 'settled' && ! in_array($status, ['settled', 'refunded'], true)) {
+                return $locked;
             }
-        }
-        return $attempt->refresh();
+            if ($status === 'refunded') {
+                $payment = \App\Models\Payment::where('reference', $locked->order_id)->first();
+                if ($payment && $payment->status === 'confirmed') {
+                    app(PaymentService::class)->refund($payment);
+                }
+            }
+            $locked->update([
+                'status' => $status,
+                'payment_type' => $payload['payment_type'] ?? $locked->payment_type,
+                'settled_at' => $status === 'settled' ? ($locked->settled_at ?? now()) : $locked->settled_at,
+            ]);
+            if ($status === 'settled') {
+                $amount = (int) round((float) ($payload['gross_amount'] ?? $locked->amount));
+                $invoice = $locked->invoice;
+                if ($amount !== $locked->amount) {
+                    // Uang masuk tidak sama dengan yang ditagihkan.
+                    // Jangan ditebak, catat keras supaya admin memeriksa.
+                    Log::warning('Midtrans gross_amount tidak sama dengan percobaan bayar', [
+                        'order_id' => $locked->order_id,
+                        'attempt_amount' => $locked->amount,
+                        'gross_amount' => $amount,
+                    ]);
+                } elseif ($invoice && $amount > $invoice->balance()) {
+                    Log::warning('Midtrans lunas melebihi sisa invoice, perlu pengembalian manual', [
+                        'order_id' => $locked->order_id,
+                        'invoice' => $invoice->number,
+                        'amount' => $amount,
+                        'balance' => $invoice->balance(),
+                    ]);
+                } elseif ($invoice && $amount > 0) {
+                    app(PaymentService::class)->record(
+                        $invoice, $amount, 'gateway', $locked->order_id, 'midtrans',
+                        'Pembayaran online Midtrans'
+                    );
+                }
+            }
+            return $locked->refresh();
+        });
     }
 }
