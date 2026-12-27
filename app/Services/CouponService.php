@@ -7,7 +7,11 @@ use InvalidArgumentException;
 
 class CouponService
 {
-    /** Cari kupon dari kode ketikan dan pastikan masih bisa dipakai hari ini. */
+    /**
+     * Cari kupon dari kode ketikan dan pastikan masih bisa dipakai
+     * hari ini. Pesan gagalnya sengaja sama untuk semua sebab,
+     * supaya kode promo tidak bisa ditebak dari beda pesan.
+     */
     public function findUsable(string $code): Coupon
     {
         $coupon = Coupon::query()
@@ -15,16 +19,16 @@ class CouponService
             ->first();
 
         if (! $coupon) {
-            throw new InvalidArgumentException('Kode kupon tidak ditemukan.');
+            throw new InvalidArgumentException('Kode kupon tidak bisa dipakai.');
         }
         if (! $coupon->is_active) {
-            throw new InvalidArgumentException('Kode kupon sudah tidak aktif.');
+            throw new InvalidArgumentException('Kode kupon tidak bisa dipakai.');
         }
         if ($coupon->valid_from && now()->startOfDay()->lt($coupon->valid_from)) {
-            throw new InvalidArgumentException('Kode kupon belum mulai berlaku.');
+            throw new InvalidArgumentException('Kode kupon tidak bisa dipakai.');
         }
         if ($coupon->valid_until && now()->startOfDay()->gt($coupon->valid_until)) {
-            throw new InvalidArgumentException('Kode kupon sudah kedaluwarsa.');
+            throw new InvalidArgumentException('Kode kupon tidak bisa dipakai.');
         }
         if ($coupon->max_uses !== null && $coupon->used_count >= $coupon->max_uses) {
             throw new InvalidArgumentException('Kuota kode kupon sudah habis.');
