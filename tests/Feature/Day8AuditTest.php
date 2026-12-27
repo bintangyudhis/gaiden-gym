@@ -449,4 +449,14 @@ class Day8AuditTest extends TestCase
         $this->assertSame('paid', $invoice->refresh()->status);
         $this->assertSame(1, $invoice->payments()->count());
     }
+
+    public function test_security_headers_are_present(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin')
+            ->assertHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    }
 }
