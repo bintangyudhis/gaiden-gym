@@ -67,17 +67,34 @@ class ClassBookingService
             }
             $status = $taken >= $locked->capacity ? 'waitlisted' : 'booked';
 
-            return ClassBooking::updateOrCreate(
-                [
-                    'member_id' => $member->id,
-                    'gym_class_id' => $locked->id,
-                    'booking_date' => $date,
-                ],
-                [
-                    'status' => $status,
-                    'waitlisted_at' => $status === 'waitlisted' ? now() : null,
-                ],
-            );
+            // Cap antrean dibuat selalu naik supaya urutan tetap
+            // benar walau dua booking masuk di detik yang sama.
+            $waitlistedAt = null;
+            if ($status === 'waitlisted') {
+                $latest = ClassBooking::query()
+                    ->where('gym_class_id', $locked->id)
+                    ->whereDate('booking_date', $date)
+                    ->where('status', 'waitlisted')
+                    ->max('waitlisted_at');
+                $waitlistedAt = $latest && Carbon::parse($latest)->gte(now()->startOfSecond())
+                    ? Carbon::parse($latest)->addSecond()
+                    : now()->startOfSecond();
+            }
+            $attributes = [
+                'status' => $status,
+                'waitlisted_at' => $waitlistedAt,
+            ];
+            if ($existing) {
+                $existing->update($attributes);
+
+                return $existing->refresh();
+            }
+
+            return ClassBooking::create($attributes + [
+                'member_id' => $member->id,
+                'gym_class_id' => $locked->id,
+                'booking_date' => $date,
+            ]);
         });
     }
 
