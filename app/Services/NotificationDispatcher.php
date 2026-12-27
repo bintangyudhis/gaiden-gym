@@ -14,6 +14,12 @@ class NotificationDispatcher {
     public function __construct(private WhatsAppSender $whatsapp) {}
     /** @return array{sent:int,failed:int,skipped:int} */
     public function dispatchDue(int $limit = 50): array {
+        // Klaim yang ditinggal proses mati lebih dari 15 menit
+        // dikembalikan ke antrean supaya tidak menggantung.
+        NotificationOutbox::query()
+            ->where('status', 'sending')
+            ->where('updated_at', '<', now()->subMinutes(15))
+            ->update(['status' => 'pending']);
         $result = ['sent' => 0, 'failed' => 0, 'skipped' => 0];
         $items = NotificationOutbox::due()->oldest('id')->limit(max(1, $limit))->get();
         foreach ($items as $item) {
@@ -25,8 +31,17 @@ class NotificationDispatcher {
     /** @return 'sent'|'failed'|'skipped' */
     public function dispatchOne(NotificationOutbox $item): string {
         if ($item->status !== 'pending') { return 'skipped'; }
+        // Klaim atomik: hanya satu pengirim yang memenangkan baris
+        // ini, pengirim lain melewatinya.
+        $claimed = NotificationOutbox::query()
+            ->whereKey($item->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'sending']);
+        if ($claimed === 0) { return 'skipped'; }
+        $item->refresh();
         if ($item->channel === 'whatsapp' && ! $this->whatsapp->configured()) {
             // Belum berlangganan API: antrean dibiarkan menunggu, bukan gagal.
+            $item->update(['status' => 'pending']);
             return 'skipped';
         }
         try {
@@ -35,6 +50,7 @@ class NotificationDispatcher {
             } elseif ($item->channel === 'whatsapp') {
                 $this->whatsapp->send($item->recipient, $item->message);
             } else {
+                $item->update(['status' => 'pending']);
                 return 'skipped';
             }
         } catch (Throwable $e) {

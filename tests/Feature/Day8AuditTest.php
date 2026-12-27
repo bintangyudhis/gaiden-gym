@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\CheckIn;
 use App\Models\Coupon;
 use App\Models\Member;
+use App\Models\NotificationOutbox;
 use App\Models\Membership;
 use App\Models\MembershipPackage;
 use App\Services\CheckInService;
@@ -17,6 +18,7 @@ use App\Services\ClosureService;
 use App\Services\ReportService;
 use App\Services\CouponService;
 use App\Services\MidtransService;
+use App\Services\NotificationDispatcher;
 use App\Models\Trainer;
 use App\Services\MembershipService;
 use App\Services\PaymentService;
@@ -356,5 +358,17 @@ class Day8AuditTest extends TestCase
 
         $this->assertSame(200000, $summary['unpaid_total']);
         $this->assertSame(1, $summary['unpaid_count']);
+    }
+
+    public function test_notification_claim_prevents_double_send(): void
+    {
+        $item = NotificationOutbox::factory()->create([
+            'channel' => 'email', 'recipient' => 'member@example.test', 'status' => 'sending',
+        ]);
+
+        $result = app(NotificationDispatcher::class)->dispatchOne($item);
+
+        $this->assertSame('skipped', $result);
+        $this->assertSame('sending', $item->refresh()->status);
     }
 }

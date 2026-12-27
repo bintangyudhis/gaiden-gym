@@ -15,7 +15,7 @@ class NotificationOutbox extends Model {
     public function member(): BelongsTo { return $this->belongsTo(Member::class); }
     public function statusLabel(): string {
         return match($this->status){
-            'pending'=>'Menunggu kirim','sent'=>'Terkirim','failed'=>'Gagal kirim',
+            'pending'=>'Menunggu kirim','sending'=>'Sedang dikirim','sent'=>'Terkirim','failed'=>'Gagal kirim',
             default=>$this->status};
     }
     public function scopePending($query){ return $query->where('status','pending'); }
