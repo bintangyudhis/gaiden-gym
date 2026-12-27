@@ -14,6 +14,7 @@ use App\Services\ClassBookingService;
 use App\Services\CouponService;
 use App\Models\Trainer;
 use App\Services\MembershipService;
+use App\Services\PaymentService;
 use App\Services\PersonalTrainingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
@@ -165,5 +166,30 @@ class Day8AuditTest extends TestCase
         $this->assertSame('paid', $invoice->refresh()->status);
         $this->assertSame(0, $invoice->balance());
         $this->assertSame(1, $invoice->payments()->count());
+    }
+
+    public function test_payment_reference_cannot_move_to_another_invoice(): void
+    {
+        $first = Invoice::factory()->create(['amount' => 100000]);
+        $second = Invoice::factory()->create(['amount' => 100000]);
+        $service = app(PaymentService::class);
+        $service->record($first, 100000, 'transfer', 'REF-SAMA');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('sudah dipakai untuk pembayaran lain');
+        $service->record($second, 100000, 'transfer', 'REF-SAMA');
+    }
+
+    public function test_refund_reopens_invoice_and_queues_notice(): void
+    {
+        $invoice = Invoice::factory()->create(['amount' => 100000]);
+        $payment = app(PaymentService::class)->record($invoice, 100000, 'tunai', 'REF-REFUND');
+
+        app(PaymentService::class)->refund($payment);
+
+        $invoice->refresh();
+        $this->assertSame('unpaid', $invoice->status);
+        $this->assertNull($invoice->payment_method);
+        $this->assertDatabaseHas('notification_outbox', ['dedupe_key' => 'refund:REF-REFUND']);
     }
 }

@@ -15,10 +15,17 @@ class PaymentService {
         if ($amount <= 0) { throw new InvalidArgumentException('Jumlah pembayaran harus lebih dari nol.'); }
         if (! in_array($method, self::METHODS, true)) { throw new InvalidArgumentException('Metode pembayaran tidak dikenal.'); }
         $reference ??= 'PAY-'.now()->format('Ymd').'-'.Str::upper(Str::random(8));
-        $existing = Payment::where('reference', $reference)->first();
-        if ($existing) { return $existing; }
         return DB::transaction(function () use ($invoice, $amount, $method, $reference, $gateway, $note) {
             $locked = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            $existing = Payment::where('reference', $reference)->lockForUpdate()->first();
+            if ($existing) {
+                // Referensi sama hanya idempoten untuk invoice dan
+                // jumlah yang sama, selain itu ditolak terang terangan.
+                if ($existing->invoice_id !== $locked->id || $existing->amount !== $amount) {
+                    throw new InvalidArgumentException('Referensi pembayaran sudah dipakai untuk pembayaran lain.');
+                }
+                return $existing;
+            }
             if ($locked->status === 'void') { throw new InvalidArgumentException('Invoice sudah dibatalkan.'); }
             if ($amount > $locked->balance()) { throw new InvalidArgumentException('Pembayaran melebihi sisa invoice.'); }
             $payment = Payment::create([
@@ -37,10 +44,20 @@ class PaymentService {
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             if ($locked->status === 'refunded') { return $locked; }
             if ($locked->status !== 'confirmed') { throw new InvalidArgumentException('Hanya pembayaran terkonfirmasi yang bisa dikembalikan.'); }
+            $invoice = $locked->invoice_id
+                ? Invoice::whereKey($locked->invoice_id)->lockForUpdate()->first()
+                : null;
             $locked->update(['status'=>'refunded']);
-            $invoice = $locked->invoice;
             if ($invoice && $invoice->balance() > 0 && $invoice->status === 'paid') {
-                $invoice->update(['status'=>'unpaid','paid_at'=>null]);
+                $invoice->update(['status'=>'unpaid','paid_at'=>null,'payment_method'=>null]);
+            }
+            if ($invoice?->member) {
+                app(NotificationService::class)->queue(
+                    $invoice->member, 'pengembalian_bayar',
+                    "Halo {$invoice->member->name}, pembayaran invoice {$invoice->number} sebesar Rp"
+                        .number_format($locked->amount, 0, ',', '.').' sudah dikembalikan.',
+                    'refund:'.$locked->reference
+                );
             }
             return $locked->refresh();
         });
