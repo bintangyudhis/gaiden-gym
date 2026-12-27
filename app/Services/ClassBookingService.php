@@ -7,6 +7,7 @@ use App\Models\ClosureDay;
 use App\Models\GymClass;
 use App\Models\Member;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class ClassBookingService
@@ -35,24 +36,43 @@ class ClassBookingService
         if (! $member->membershipOn($day)) {
             throw new InvalidArgumentException('Membership member tidak mencakup tanggal booking itu.');
         }
-        $taken = ClassBooking::query()
-            ->where('gym_class_id', $class->id)
-            ->whereDate('booking_date', $date)
-            ->where('status', 'booked')
-            ->count();
-        if ($taken >= $class->capacity && ! $allowWaitlist) {
-            throw new InvalidArgumentException('Kelas sudah penuh.');
-        }
-        $status = $taken >= $class->capacity ? 'waitlisted' : 'booked';
+        // Kunci baris kelas supaya dua booking bersamaan tidak
+        // sama sama lolos melewati kapasitas.
+        return DB::transaction(function () use ($member, $class, $date, $allowWaitlist) {
+            $locked = GymClass::whereKey($class->id)->lockForUpdate()->firstOrFail();
+            $existing = ClassBooking::query()
+                ->where('member_id', $member->id)
+                ->where('gym_class_id', $locked->id)
+                ->whereDate('booking_date', $date)
+                ->lockForUpdate()
+                ->first();
+            if ($existing && in_array($existing->status, ['booked', 'waitlisted'], true)) {
+                // Booking ulang tidak mengubah status, kursi dan
+                // urutan antrean yang sudah dipegang tetap aman.
+                return $existing;
+            }
+            if ($existing && in_array($existing->status, ['attended', 'no_show'], true)) {
+                throw new InvalidArgumentException('Kehadiran kelas ini sudah dicatat.');
+            }
+            $taken = ClassBooking::query()
+                ->where('gym_class_id', $locked->id)
+                ->whereDate('booking_date', $date)
+                ->where('status', 'booked')
+                ->count();
+            if ($taken >= $locked->capacity && ! $allowWaitlist) {
+                throw new InvalidArgumentException('Kelas sudah penuh.');
+            }
+            $status = $taken >= $locked->capacity ? 'waitlisted' : 'booked';
 
-        return ClassBooking::updateOrCreate(
-            [
-                'member_id' => $member->id,
-                'gym_class_id' => $class->id,
-                'booking_date' => $date,
-            ],
-            ['status' => $status],
-        );
+            return ClassBooking::updateOrCreate(
+                [
+                    'member_id' => $member->id,
+                    'gym_class_id' => $locked->id,
+                    'booking_date' => $date,
+                ],
+                ['status' => $status],
+            );
+        });
     }
 
     /** Tandai kehadiran sesudah kelas berjalan: attended atau no_show. */

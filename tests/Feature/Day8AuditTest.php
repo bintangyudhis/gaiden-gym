@@ -75,4 +75,20 @@ class Day8AuditTest extends TestCase
         $this->expectExceptionMessage('Member tidak aktif');
         app(ClassBookingService::class)->book($member, $class, $date->toDateString());
     }
+
+    public function test_rebooking_full_class_keeps_existing_seat(): void
+    {
+        $member = Member::factory()->create();
+        Membership::factory()->create(['member_id' => $member->id]);
+        $date = now()->addDay();
+        $class = GymClass::factory()->create([
+            'day_of_week' => (int) $date->isoFormat('E'), 'capacity' => 1,
+        ]);
+        $service = app(ClassBookingService::class);
+        $first = $service->book($member, $class, $date->toDateString());
+        $again = $service->book($member, $class, $date->toDateString(), true);
+
+        $this->assertSame($first->id, $again->id);
+        $this->assertSame('booked', $again->status);
+    }
 }
