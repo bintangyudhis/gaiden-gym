@@ -52,12 +52,13 @@ class MeasurementService
     /** Ringkasan progres dari catatan pertama ke catatan terakhir. */
     public function progress(Member $member): array
     {
-        $rows = $member->bodyMeasurements()->orderBy('measured_on')->get();
-        $first = $rows->first();
-        $latest = $rows->last();
+        // Hanya catatan pertama, terakhir, dan jumlahnya yang
+        // dibutuhkan, riwayat penuh tidak perlu dimuat.
+        $first = $member->bodyMeasurements()->oldest('measured_on')->first();
+        $latest = $member->bodyMeasurements()->latest('measured_on')->first();
 
         return [
-            'count' => $rows->count(),
+            'count' => $member->bodyMeasurements()->count(),
             'first_on' => $first?->measured_on->toDateString(),
             'latest_on' => $latest?->measured_on->toDateString(),
             'weight_change_kg' => $first && $latest
