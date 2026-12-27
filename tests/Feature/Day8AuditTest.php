@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CheckIn;
 use App\Models\Member;
 use App\Models\Membership;
 use App\Models\MembershipPackage;
@@ -109,5 +110,24 @@ class Day8AuditTest extends TestCase
         app(PersonalTrainingService::class)->book(
             $member, $trainer, now()->addDays(10)->format('Y-m-d H:i')
         );
+    }
+
+    public function test_stale_open_check_in_is_closed_on_next_visit(): void
+    {
+        $member = Member::factory()->create();
+        Membership::factory()->create(['member_id' => $member->id]);
+        $stale = CheckIn::create([
+            'member_id' => $member->id,
+            'checked_in_at' => now()->subDay()->setTime(9, 0),
+            'method' => 'manual',
+        ]);
+
+        app(CheckInService::class)->checkIn($member);
+
+        $this->assertSame(
+            now()->subDay()->endOfDay()->format('Y-m-d H:i:s'),
+            $stale->refresh()->checked_out_at->format('Y-m-d H:i:s')
+        );
+        $this->assertSame(1, $member->checkIns()->whereNull('checked_out_at')->count());
     }
 }

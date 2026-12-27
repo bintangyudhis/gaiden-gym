@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CheckIn;
 use App\Models\ClosureDay;
 use App\Models\Member;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class CheckInService
@@ -20,20 +21,33 @@ class CheckInService
         if (! $member->activeMembership()) {
             throw new InvalidArgumentException('Membership member sudah berakhir atau belum ada.');
         }
-        $open = CheckIn::query()
-            ->where('member_id', $member->id)
-            ->whereNull('checked_out_at')
-            ->whereDate('checked_in_at', now()->toDateString())
-            ->first();
-        if ($open) {
-            throw new InvalidArgumentException('Member sudah check-in dan belum check-out.');
-        }
+        return DB::transaction(function () use ($member, $method) {
+            Member::whereKey($member->id)->lockForUpdate()->firstOrFail();
+            // Check-in kemarin yang lupa check-out ditutup di akhir
+            // harinya, supaya tidak menggantung terbuka selamanya.
+            CheckIn::query()
+                ->where('member_id', $member->id)
+                ->whereNull('checked_out_at')
+                ->whereDate('checked_in_at', '<', now()->toDateString())
+                ->get()
+                ->each(fn (CheckIn $stale) => $stale->update([
+                    'checked_out_at' => $stale->checked_in_at->copy()->endOfDay(),
+                ]));
+            $open = CheckIn::query()
+                ->where('member_id', $member->id)
+                ->whereNull('checked_out_at')
+                ->whereDate('checked_in_at', now()->toDateString())
+                ->first();
+            if ($open) {
+                throw new InvalidArgumentException('Member sudah check-in dan belum check-out.');
+            }
 
-        return CheckIn::create([
-            'member_id' => $member->id,
-            'checked_in_at' => now(),
-            'method' => $method,
-        ]);
+            return CheckIn::create([
+                'member_id' => $member->id,
+                'checked_in_at' => now(),
+                'method' => $method,
+            ]);
+        });
     }
 
     public function checkInByCode(string $code): CheckIn
