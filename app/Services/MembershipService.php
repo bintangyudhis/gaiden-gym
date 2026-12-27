@@ -28,6 +28,7 @@ class MembershipService
             // Kupon dicek ulang di dalam transaksi supaya kuota tidak jebol.
             $price = $package->price;
             if ($coupon) {
+                Coupon::whereKey($coupon->id)->lockForUpdate()->firstOrFail();
                 $coupon = app(CouponService::class)->findUsable($coupon->code);
                 $price = $coupon->discountedPrice($package->price);
             }

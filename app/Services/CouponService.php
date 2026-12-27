@@ -33,9 +33,21 @@ class CouponService
         return $coupon;
     }
 
-    /** Catat pemakaian kupon. Panggil di dalam transaksi aktivasi. */
+    /**
+     * Catat pemakaian kupon. Panggil di dalam transaksi aktivasi.
+     * Kenaikan kuota bersyarat di satu perintah SQL, jadi dua
+     * aktivasi bersamaan tidak bisa melewati batas kuota.
+     */
     public function redeem(Coupon $coupon): void
     {
-        $coupon->increment('used_count');
+        $updated = Coupon::query()
+            ->whereKey($coupon->id)
+            ->where(fn ($q) => $q->whereNull('max_uses')
+                ->orWhereColumn('used_count', '<', 'max_uses'))
+            ->increment('used_count');
+        if ($updated === 0) {
+            throw new InvalidArgumentException('Kuota kode kupon sudah habis.');
+        }
+        $coupon->refresh();
     }
 }

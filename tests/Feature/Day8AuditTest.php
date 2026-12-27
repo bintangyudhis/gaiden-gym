@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\CheckIn;
+use App\Models\Coupon;
 use App\Models\Member;
 use App\Models\Membership;
 use App\Models\MembershipPackage;
 use App\Services\CheckInService;
 use App\Models\GymClass;
 use App\Services\ClassBookingService;
+use App\Services\CouponService;
 use App\Models\Trainer;
 use App\Services\MembershipService;
 use App\Services\PersonalTrainingService;
@@ -129,5 +131,14 @@ class Day8AuditTest extends TestCase
             $stale->refresh()->checked_out_at->format('Y-m-d H:i:s')
         );
         $this->assertSame(1, $member->checkIns()->whereNull('checked_out_at')->count());
+    }
+
+    public function test_coupon_redeem_cannot_pass_quota(): void
+    {
+        $coupon = Coupon::factory()->create(['max_uses' => 1, 'used_count' => 1]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Kuota kode kupon sudah habis');
+        app(CouponService::class)->redeem($coupon);
     }
 }
