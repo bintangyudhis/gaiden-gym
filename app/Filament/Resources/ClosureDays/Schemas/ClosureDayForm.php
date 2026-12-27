@@ -12,7 +12,7 @@ class ClosureDayForm
     {
         return $schema->components([
             DatePicker::make('closed_on')->label('Tanggal tutup')->required()->unique(ignoreRecord: true)
-                ->helperText('Booking kelas dan sesi personal training pada tanggal ini dibatalkan lewat perintah gym:hari-libur atau layanan ClosureService.'),
+                ->helperText('Booking kelas dan sesi personal training pada tanggal ini otomatis dibatalkan dan membernya dikabari.'),
             TextInput::make('name')->label('Alasan libur')->required()->maxLength(120),
             TextInput::make('note')->label('Catatan')->maxLength(255),
         ]);

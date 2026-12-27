@@ -32,10 +32,34 @@ class ClosureService
                 ['closed_on' => $day->toDateString()],
                 ['name' => trim($name), 'note' => $note],
             );
+            // Member yang jadwalnya batal dikabari, bukan dibiarkan
+            // datang dan baru tahu di depan pintu.
+            $affected = ClassBooking::query()
+                ->whereDate('booking_date', $day->toDateString())
+                ->whereIn('status', ['booked', 'waitlisted'])
+                ->with('member')
+                ->get()
+                ->map(fn (ClassBooking $b) => $b->member)
+                ->merge(PersonalTrainingSession::query()
+                    ->whereDate('scheduled_at', $day->toDateString())
+                    ->where('status', 'scheduled')
+                    ->with('member')
+                    ->get()
+                    ->map(fn (PersonalTrainingSession $s) => $s->member))
+                ->filter()
+                ->unique('id');
+            foreach ($affected as $member) {
+                app(NotificationService::class)->queue(
+                    $member, 'hari_libur',
+                    "Halo {$member->name}, gym tutup pada {$day->format('d-m-Y')} ({$closure->name}). "
+                        .'Jadwalmu pada tanggal itu dibatalkan, silakan booking ulang di hari lain.',
+                    'hari-libur:'.$day->toDateString().':'.$member->id
+                );
+            }
             $bookings = ClassBooking::query()
                 ->whereDate('booking_date', $day->toDateString())
                 ->whereIn('status', ['booked', 'waitlisted'])
-                ->update(['status' => 'cancelled']);
+                ->update(['status' => 'cancelled', 'waitlisted_at' => null]);
             $pt = PersonalTrainingSession::query()
                 ->whereDate('scheduled_at', $day->toDateString())
                 ->where('status', 'scheduled')

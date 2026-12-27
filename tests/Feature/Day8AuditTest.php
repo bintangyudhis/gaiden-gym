@@ -13,6 +13,7 @@ use App\Models\Invoice;
 use App\Models\PaymentAttempt;
 use App\Models\User;
 use App\Services\ClassBookingService;
+use App\Services\ClosureService;
 use App\Services\CouponService;
 use App\Services\MidtransService;
 use App\Models\Trainer;
@@ -327,5 +328,21 @@ class Day8AuditTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('sudah mulai');
         app(ClassBookingService::class)->book($member, $class, now()->toDateString());
+    }
+
+    public function test_closure_cancels_and_notifies_affected_member(): void
+    {
+        $member = Member::factory()->create();
+        Membership::factory()->create(['member_id' => $member->id]);
+        $date = now()->addDay();
+        $class = GymClass::factory()->create(['day_of_week' => (int) $date->isoFormat('E')]);
+        $booking = app(ClassBookingService::class)->book($member, $class, $date->toDateString());
+
+        app(ClosureService::class)->close($date->toDateString(), 'Renovasi');
+
+        $this->assertSame('cancelled', $booking->refresh()->status);
+        $this->assertDatabaseHas('notification_outbox', [
+            'dedupe_key' => 'hari-libur:'.$date->toDateString().':'.$member->id,
+        ]);
     }
 }
