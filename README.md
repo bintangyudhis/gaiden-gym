@@ -40,8 +40,12 @@ dan jadwal contoh di seeder adalah data fiktif dan wajib diganti.
   per menit per alamat IP untuk menahan spam.
 - Panel admin `/admin` memakai Filament. Hanya akun berperan admin
   atau staff yang bisa masuk. Member biasa tidak bisa membuka panel.
-- API JSON di `/api/v1` memakai token Sanctum. Paket dan jadwal
-  kelas bisa dibaca publik, data member dan check-in wajib token.
+  Staff mengerjakan operasional harian, tetapi menghapus data dan
+  menulis invoice, kupon, serta paket hanya bisa admin.
+- API JSON di `/api/v1` memakai token Sanctum yang berlaku 30 hari.
+  Login ulang di perangkat yang sama mencabut token lamanya. Paket
+  dan jadwal kelas bisa dibaca publik, data member dan check-in
+  wajib token.
 - Perintah `gym:cek-membership` berjalan terjadwal tiap hari pukul
   01.00 untuk menandai membership yang sudah berakhir.
 - Tiap member punya kode kartu GG-000001 dan seterusnya. Staff di
@@ -273,6 +277,39 @@ curl http://localhost:8000/api/v1/me -H "Authorization: Bearer TOKEN"
   tidak sampai, perintah `php artisan gym:cek-pembayaran` yang
   terjadwal tiap jam mengecek status resmi ke Midtrans dan
   menerapkannya, jadi tidak ada pembayaran yang menggantung.
+
+## Audit akhir dan batasan yang masih terbuka
+
+Audit keseluruhan 27 Desember 2026 memeriksa keamanan, bug, logika,
+fungsi, efisiensi, dan kegunaan. Yang diperbaiki antara lain
+membership masa depan yang sempat memberi akses hari ini, booking
+dan sesi personal training yang tidak memeriksa membership pada
+tanggal jadwalnya, antrean daftar tunggu yang bisa diserobot,
+invoice lunas tanpa catatan ledger, status lunas Midtrans yang bisa
+turun oleh notifikasi terlambat, refund Midtrans yang belum
+tercatat, token API tanpa kedaluwarsa, staff panel yang bisa
+menghapus dan menulis keuangan, seeder demo yang bisa mereset kata
+sandi admin, formulir enquiry tanpa jebakan bot, ekspor CSV yang
+rawan injeksi formula, dan query per baris di riwayat invoice,
+daftar kelas, daftar booking, pengingat, dan laporan. Hasil akhir
+114 tes lolos dan pemindaian safe-anything mode offline bersih di
+295 berkas.
+
+Batasan jujur sebelum dipakai sungguhan:
+
+- Panel Filament belum dibuka dan diuji di browser sungguhan,
+  baru diuji lewat tes otomatis dan aturan izinnya.
+- Midtrans dan WhatsApp belum terhubung dengan kunci dan nomor
+  sungguhan. Jalurnya diuji dengan HTTP palsu di tes, jadi uji
+  sandbox Midtrans dan kirim WhatsApp asli masih perlu dilakukan
+  pemilik sebelum menerima pembayaran member beneran.
+- Build aset panel dengan `npm run build` dan audit dependensi
+  Composer belum dijalankan dari mesin pengembangan ini. Jalankan
+  keduanya di mesin pemilik sebelum deploy.
+- Seeder demo ditolak berjalan di lingkungan produksi dan akun
+  demo wajib diganti kata sandinya sebelum dipakai.
+- Hosting belum dipasang. Sesuai rencana, hosting semua proyek
+  dilakukan di tahap akhir memakai cPanel atau VPS.
 
 ## Dependensi utama
 
