@@ -42,7 +42,31 @@ class Member extends Model
         return $this->hasMany(Membership::class);
     }
 
+    /** Membership yang sedang berjalan hari ini, bukan yang baru mulai nanti. */
     public function activeMembership(): ?Membership
+    {
+        return $this->membershipOn(now());
+    }
+
+    /** Membership aktif yang mencakup satu tanggal tertentu. */
+    public function membershipOn(\DateTimeInterface $date): ?Membership
+    {
+        $day = \Illuminate\Support\Carbon::instance(\DateTime::createFromInterface($date))->toDateString();
+
+        return $this->memberships()
+            ->where('status', 'active')
+            ->whereDate('starts_at', '<=', $day)
+            ->whereDate('ends_at', '>=', $day)
+            ->latest('ends_at')
+            ->first();
+    }
+
+    /**
+     * Membership aktif dengan tanggal akhir paling jauh, termasuk
+     * perpanjangan yang belum mulai. Dipakai saat aktivasi supaya
+     * masa baru menyambung sesudah masa terjauh, bukan menumpuk.
+     */
+    public function latestActiveMembership(): ?Membership
     {
         return $this->memberships()
             ->where('status', 'active')

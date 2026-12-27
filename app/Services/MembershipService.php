@@ -31,7 +31,7 @@ class MembershipService
                 $coupon = app(CouponService::class)->findUsable($coupon->code);
                 $price = $coupon->discountedPrice($package->price);
             }
-            $current = $member->activeMembership();
+            $current = $member->latestActiveMembership();
             $starts = $current
                 ? $current->ends_at->copy()->addDay()
                 : now()->startOfDay();
