@@ -426,4 +426,27 @@ class Day8AuditTest extends TestCase
 
         $this->assertStringContainsString("'=HYPERLINK", $csv);
     }
+
+    public function test_webhook_pending_then_confirmed_uses_one_ledger_row(): void
+    {
+        config(['services.payment.webhook_secret' => 'rahasia-audit']);
+        $invoice = Invoice::factory()->create(['amount' => 100000]);
+        $send = function (string $status) use ($invoice) {
+            $body = json_encode([
+                'invoice_number' => $invoice->number, 'reference' => 'GW-AUDIT-1',
+                'amount' => 100000, 'gateway' => 'tes', 'status' => $status,
+            ]);
+
+            return $this->call('POST', '/api/v1/payments/webhook', [], [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_GAIDEN_SIGNATURE' => hash_hmac('sha256', $body, 'rahasia-audit'),
+            ], $body);
+        };
+
+        $send('pending')->assertOk()->assertJsonPath('data.status', 'pending');
+        $this->assertSame('unpaid', $invoice->refresh()->status);
+        $send('confirmed')->assertOk()->assertJsonPath('data.status', 'confirmed');
+        $this->assertSame('paid', $invoice->refresh()->status);
+        $this->assertSame(1, $invoice->payments()->count());
+    }
 }

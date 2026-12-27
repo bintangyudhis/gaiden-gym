@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,11 +25,24 @@ class PaymentWebhookController extends Controller {
             'gateway'=>['nullable','string','max:40'],
             'status'=>['nullable','in:confirmed,pending,failed'],
         ]);
-        if (($data['status'] ?? 'confirmed') !== 'confirmed') {
-            return response()->json(['message'=>'Status dicatat, belum terkonfirmasi.']);
-        }
         $invoice = Invoice::where('number', $data['invoice_number'])->first();
         if (! $invoice) { return response()->json(['message'=>'Invoice tidak ditemukan.'], 404); }
+        if (($data['status'] ?? 'confirmed') !== 'confirmed') {
+            // Status pending atau gagal dicatat sungguhan di ledger
+            // dengan statusnya, bukan hanya diklaim dicatat.
+            $payment = Payment::firstOrCreate(
+                ['reference' => $data['reference']],
+                ['invoice_id' => $invoice->id, 'member_id' => $invoice->member_id,
+                 'amount' => (int) $data['amount'], 'method' => 'gateway',
+                 'status' => $data['status'], 'gateway' => $data['gateway'] ?? 'gateway',
+                 'paid_at' => null, 'note' => 'Callback gateway belum terkonfirmasi']
+            );
+            if ($payment->invoice_id !== $invoice->id) {
+                return response()->json(['message'=>'Referensi pembayaran sudah dipakai untuk pembayaran lain.'], 422);
+            }
+            return response()->json(['data'=>['reference'=>$payment->reference,'status'=>$payment->status,
+                'invoice_status'=>$invoice->status,'balance'=>$invoice->balance()]]);
+        }
         try {
             $payment = $service->record($invoice, (int) $data['amount'], 'gateway', $data['reference'], $data['gateway'] ?? 'gateway');
         } catch (InvalidArgumentException $e) {

@@ -24,6 +24,18 @@ class PaymentService {
                 if ($existing->invoice_id !== $locked->id || $existing->amount !== $amount) {
                     throw new InvalidArgumentException('Referensi pembayaran sudah dipakai untuk pembayaran lain.');
                 }
+                if ($existing->status === 'confirmed') {
+                    return $existing;
+                }
+                if ($existing->status === 'refunded') {
+                    throw new InvalidArgumentException('Pembayaran ini sudah dikembalikan.');
+                }
+                // Callback pending yang akhirnya terkonfirmasi naik
+                // status di baris yang sama, bukan baris baru.
+                if ($amount > $locked->balance()) { throw new InvalidArgumentException('Pembayaran melebihi sisa invoice.'); }
+                $existing->update(['status' => 'confirmed', 'paid_at' => now(), 'method' => $method]);
+                $this->syncInvoice($locked, $method);
+                $this->queueReceipt($locked->refresh(), $existing->refresh());
                 return $existing;
             }
             if ($locked->status === 'void') { throw new InvalidArgumentException('Invoice sudah dibatalkan.'); }
