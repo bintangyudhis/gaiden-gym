@@ -290,4 +290,42 @@ class Day8AuditTest extends TestCase
         $this->assertTrue(\App\Filament\Resources\Invoices\InvoiceResource::canDelete($invoice));
         $this->assertTrue(\App\Filament\Resources\Invoices\InvoiceResource::canCreate());
     }
+
+    public function test_reactivated_booking_joins_back_of_waitlist(): void
+    {
+        $date = now()->addDay();
+        $class = GymClass::factory()->create([
+            'day_of_week' => (int) $date->isoFormat('E'), 'capacity' => 1,
+        ]);
+        $service = app(ClassBookingService::class);
+        $members = collect(range(1, 3))->map(function () {
+            $m = Member::factory()->create();
+            Membership::factory()->create(['member_id' => $m->id]);
+
+            return $m;
+        });
+        $service->book($members[0], $class, $date->toDateString());
+        $cancelled = $service->book($members[1], $class, $date->toDateString(), true);
+        $service->cancel($cancelled);
+        $waiting = $service->book($members[2], $class, $date->toDateString(), true);
+        $reactivated = $service->book($members[1], $class, $date->toDateString(), true);
+
+        $this->assertSame(1, $service->waitlistPosition($waiting->refresh()));
+        $this->assertSame(2, $service->waitlistPosition($reactivated->refresh()));
+    }
+
+    public function test_booking_class_that_already_started_today_is_rejected(): void
+    {
+        $member = Member::factory()->create();
+        Membership::factory()->create(['member_id' => $member->id]);
+        $class = GymClass::factory()->create([
+            'day_of_week' => (int) now()->isoFormat('E'),
+            'starts_at' => now()->subHour()->format('H:i:s'),
+            'ends_at' => now()->addHour()->format('H:i:s'),
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('sudah mulai');
+        app(ClassBookingService::class)->book($member, $class, now()->toDateString());
+    }
 }

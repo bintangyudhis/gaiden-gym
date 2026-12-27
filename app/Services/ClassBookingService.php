@@ -27,6 +27,9 @@ class ClassBookingService
         if ((int) $day->isoFormat('E') !== $class->day_of_week) {
             throw new InvalidArgumentException('Kelas tidak ada pada hari itu.');
         }
+        if ($day->isToday() && now()->format('H:i:s') >= (string) $class->starts_at) {
+            throw new InvalidArgumentException('Kelas hari ini sudah mulai atau selesai.');
+        }
         if ($member->status !== 'active') {
             throw new InvalidArgumentException('Member tidak aktif.');
         }
@@ -70,7 +73,10 @@ class ClassBookingService
                     'gym_class_id' => $locked->id,
                     'booking_date' => $date,
                 ],
-                ['status' => $status],
+                [
+                    'status' => $status,
+                    'waitlisted_at' => $status === 'waitlisted' ? now() : null,
+                ],
             );
         });
     }
@@ -117,12 +123,12 @@ class ClassBookingService
             ->where('gym_class_id', $gymClassId)
             ->whereDate('booking_date', $date)
             ->where('status', 'waitlisted')
-            ->orderBy('id')
+            ->orderByRaw('waitlisted_at IS NULL, waitlisted_at, id')
             ->first();
         if (! $next) {
             return null;
         }
-        $next->update(['status' => 'booked']);
+        $next->update(['status' => 'booked', 'waitlisted_at' => null]);
 
         return $next->refresh();
     }
@@ -138,7 +144,11 @@ class ClassBookingService
             ->where('gym_class_id', $booking->gym_class_id)
             ->whereDate('booking_date', $booking->booking_date->toDateString())
             ->where('status', 'waitlisted')
-            ->where('id', '<=', $booking->id)
+            ->where(fn ($q) => $q
+                ->where('waitlisted_at', '<', $booking->waitlisted_at ?? now())
+                ->orWhere(fn ($q2) => $q2
+                    ->where('waitlisted_at', $booking->waitlisted_at)
+                    ->where('id', '<=', $booking->id)))
             ->count();
     }
 }

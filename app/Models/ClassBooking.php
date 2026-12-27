@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['member_id', 'gym_class_id', 'booking_date', 'status'])]
+#[Fillable(['member_id', 'gym_class_id', 'booking_date', 'status', 'waitlisted_at'])]
 class ClassBooking extends Model
 {
     use HasFactory;
@@ -16,7 +16,8 @@ class ClassBooking extends Model
     protected function casts(): array
     {
         return [
-            'booking_date' => 'date'
+            'booking_date' => 'date',
+            'waitlisted_at' => 'datetime'
         ];
     }
 
