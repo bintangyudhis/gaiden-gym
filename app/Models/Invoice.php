@@ -53,6 +53,12 @@ class Invoice extends Model
     /** Total pembayaran terkonfirmasi, termasuk cicilan. */
     public function paidAmount(): int
     {
+        // Pakai agregat yang sudah dimuat withSum bila ada, supaya
+        // daftar invoice tidak menembak query per baris.
+        if (array_key_exists('confirmed_payments_sum_amount', $this->attributes)) {
+            return (int) $this->attributes['confirmed_payments_sum_amount'];
+        }
+
         return (int) $this->payments()->confirmed()->sum('amount');
     }
 

@@ -17,7 +17,11 @@ class MemberHistoryController extends Controller
 
         return response()->json(['data' => $member->invoices()
             ->latest('id')->limit(50)
-            ->get(['id', 'number', 'amount', 'status', 'due_date', 'paid_at', 'payment_method'])
+            ->withSum(['payments as confirmed_payments_sum_amount' => fn ($q) => $q->confirmed()], 'amount')
+            ->with(['paymentAttempts' => fn ($q) => $q->pending()
+                ->where(fn ($q2) => $q2->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->latest('id')])
+            ->get(['id', 'member_id', 'number', 'amount', 'status', 'due_date', 'paid_at', 'payment_method'])
             ->map(fn ($i) => [
                 'id' => $i->id, 'number' => $i->number, 'amount' => $i->amount,
                 'status' => $i->status, 'status_label' => $i->statusLabel(),
@@ -25,7 +29,7 @@ class MemberHistoryController extends Controller
                 'due_date' => $i->due_date?->toDateString(),
                 'paid_at' => $i->paid_at?->toIso8601String(), 'payment_method' => $i->payment_method,
                 'paid_amount' => $i->paidAmount(), 'balance' => $i->balance(),
-                'online_payment' => ($attempt = $i->activePaymentAttempt()) ? [
+                'online_payment' => ($attempt = $i->paymentAttempts->first()) ? [
                     'order_id' => $attempt->order_id,
                     'redirect_url' => $attempt->redirect_url,
                     'expires_at' => $attempt->expires_at?->toIso8601String(),
