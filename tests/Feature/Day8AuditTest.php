@@ -6,6 +6,8 @@ use App\Models\Member;
 use App\Models\Membership;
 use App\Models\MembershipPackage;
 use App\Services\CheckInService;
+use App\Models\GymClass;
+use App\Services\ClassBookingService;
 use App\Services\MembershipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
@@ -43,5 +45,34 @@ class Day8AuditTest extends TestCase
         $renewal = app(MembershipService::class)->activate($member, $package);
 
         $this->assertSame(now()->addDays(40)->toDateString(), $renewal->starts_at->toDateString());
+    }
+
+    public function test_booking_requires_membership_covering_booking_date(): void
+    {
+        $member = Member::factory()->create();
+        Membership::factory()->create([
+            'member_id' => $member->id,
+            'starts_at' => now()->subDays(20)->toDateString(),
+            'ends_at' => now()->addDays(3)->toDateString(),
+        ]);
+        // Kelas 14 hari lagi, sesudah membership berakhir.
+        $date = now()->addDays(14);
+        $class = GymClass::factory()->create(['day_of_week' => (int) $date->isoFormat('E')]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('tidak mencakup tanggal booking');
+        app(ClassBookingService::class)->book($member, $class, $date->toDateString());
+    }
+
+    public function test_inactive_member_cannot_book_class(): void
+    {
+        $member = Member::factory()->create(['status' => 'inactive']);
+        Membership::factory()->create(['member_id' => $member->id]);
+        $date = now()->addDay();
+        $class = GymClass::factory()->create(['day_of_week' => (int) $date->isoFormat('E')]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Member tidak aktif');
+        app(ClassBookingService::class)->book($member, $class, $date->toDateString());
     }
 }

@@ -26,8 +26,14 @@ class ClassBookingService
         if ((int) $day->isoFormat('E') !== $class->day_of_week) {
             throw new InvalidArgumentException('Kelas tidak ada pada hari itu.');
         }
-        if (! $member->activeMembership()) {
-            throw new InvalidArgumentException('Membership member sudah berakhir atau belum ada.');
+        if ($member->status !== 'active') {
+            throw new InvalidArgumentException('Member tidak aktif.');
+        }
+        if ($day->gt(now()->addDays(60)->startOfDay())) {
+            throw new InvalidArgumentException('Booking hanya bisa untuk 60 hari ke depan.');
+        }
+        if (! $member->membershipOn($day)) {
+            throw new InvalidArgumentException('Membership member tidak mencakup tanggal booking itu.');
         }
         $taken = ClassBooking::query()
             ->where('gym_class_id', $class->id)
