@@ -15,7 +15,6 @@ class ClosureDayController extends Controller
             ->map(fn (ClosureDay $c) => [
                 'closed_on' => $c->closed_on->toDateString(),
                 'name' => $c->name,
-                'note' => $c->note,
             ])]);
     }
 }

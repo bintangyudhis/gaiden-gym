@@ -13,7 +13,7 @@ class EquipmentController extends Controller
     {
         return response()->json(['data' => Equipment::query()
             ->where('status', '!=', 'retired')->orderBy('category')->orderBy('name')
-            ->get()
+            ->limit(200)->get()
             ->map(fn (Equipment $e) => [
                 'code' => $e->code,
                 'name' => $e->name,

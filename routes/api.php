@@ -22,11 +22,13 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['throttle:10,1', 'throttle:login-email'])->post('/v1/auth/token', [AuthTokenController::class, 'store']);
 Route::middleware('throttle:60,1')->post('/v1/payments/webhook', [PaymentWebhookController::class, 'store']);
 Route::middleware('throttle:120,1')->post('/v1/payments/midtrans/notification', [MidtransNotificationController::class, 'store']);
-Route::get('/v1/packages', [PackageController::class, 'index']);
-Route::get('/v1/classes', [GymClassController::class, 'index']);
-Route::get('/v1/trainers', [TrainerController::class, 'index']);
-Route::get('/v1/equipment', [EquipmentController::class, 'index']);
-Route::get('/v1/closure-days', [ClosureDayController::class, 'index']);
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('/v1/packages', [PackageController::class, 'index']);
+    Route::get('/v1/classes', [GymClassController::class, 'index']);
+    Route::get('/v1/trainers', [TrainerController::class, 'index']);
+    Route::get('/v1/equipment', [EquipmentController::class, 'index']);
+    Route::get('/v1/closure-days', [ClosureDayController::class, 'index']);
+});
 
 Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::delete('/auth/token', [AuthTokenController::class, 'destroy']);
@@ -42,7 +44,7 @@ Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::get('/me/check-ins', [MemberHistoryController::class, 'checkIns']);
     Route::get('/me', [MeController::class, 'show']);
     Route::middleware('throttle:30,1')->post('/check-in/kode', [CheckInController::class, 'storeByCode']);
-    Route::middleware('throttle:20,1')->post('/coupons/check', [CouponController::class, 'check']);
+    Route::middleware('throttle:10,1')->post('/coupons/check', [CouponController::class, 'check']);
     Route::post('/check-in', [CheckInController::class, 'store']);
     Route::get('/bookings', [ClassBookingController::class, 'index']);
     Route::middleware('throttle:20,1')->post('/bookings', [ClassBookingController::class, 'store']);
