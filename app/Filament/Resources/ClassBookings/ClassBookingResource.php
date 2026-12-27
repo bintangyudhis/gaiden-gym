@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\ClassBookings;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\ClassBookings\Pages\CreateClassBooking;
 use App\Filament\Resources\ClassBookings\Pages\EditClassBooking;
 use App\Filament\Resources\ClassBookings\Pages\ListClassBookings;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class ClassBookingResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = ClassBooking::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;

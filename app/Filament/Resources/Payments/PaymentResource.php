@@ -1,5 +1,7 @@
 <?php
 namespace App\Filament\Resources\Payments;
+
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Payments\Schemas\PaymentForm;
 use App\Filament\Resources\Payments\Tables\PaymentsTable;

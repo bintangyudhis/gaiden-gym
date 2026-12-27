@@ -1,5 +1,7 @@
 <?php
 namespace App\Filament\Resources\NotificationOutbox;
+
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
 use App\Filament\Resources\NotificationOutbox\Pages\ListNotificationOutbox;
 use App\Filament\Resources\NotificationOutbox\Tables\NotificationOutboxTable;
 use App\Models\NotificationOutbox;

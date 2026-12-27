@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Invoices;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+use App\Filament\Resources\Concerns\PermissionWrites;
+
 use App\Filament\Resources\Invoices\Pages\CreateInvoice;
 use App\Filament\Resources\Invoices\Pages\EditInvoice;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
@@ -17,6 +20,14 @@ use UnitEnum;
 
 class InvoiceResource extends Resource
 {
+    use AdminOnlyDelete;
+    use PermissionWrites;
+
+    protected static function writePermission(): string
+    {
+        return 'kelola keuangan';
+    }
+
     protected static ?string $model = Invoice::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;

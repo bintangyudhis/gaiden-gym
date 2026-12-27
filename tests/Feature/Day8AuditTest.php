@@ -271,4 +271,23 @@ class Day8AuditTest extends TestCase
         $this->assertNotNull($user->tokens()->first()->expires_at);
         $this->assertTrue($user->tokens()->first()->expires_at->between(now()->addDays(29), now()->addDays(31)));
     }
+
+    public function test_staff_cannot_delete_or_write_finance_in_panel(): void
+    {
+        $this->seed(\Database\Seeders\RoleSeeder::class);
+        $staff = User::factory()->create();
+        $staff->assignRole('staff');
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $invoice = Invoice::factory()->create();
+
+        $this->actingAs($staff);
+        $this->assertFalse(\App\Filament\Resources\Invoices\InvoiceResource::canDelete($invoice));
+        $this->assertFalse(\App\Filament\Resources\Invoices\InvoiceResource::canCreate());
+        $this->assertFalse(\App\Filament\Resources\Members\MemberResource::canDeleteAny());
+
+        $this->actingAs($admin);
+        $this->assertTrue(\App\Filament\Resources\Invoices\InvoiceResource::canDelete($invoice));
+        $this->assertTrue(\App\Filament\Resources\Invoices\InvoiceResource::canCreate());
+    }
 }

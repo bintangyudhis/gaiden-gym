@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Coupons;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+use App\Filament\Resources\Concerns\PermissionWrites;
+
 use App\Filament\Resources\Coupons\Pages\CreateCoupon;
 use App\Filament\Resources\Coupons\Pages\EditCoupon;
 use App\Filament\Resources\Coupons\Pages\ListCoupons;
@@ -17,6 +20,14 @@ use UnitEnum;
 
 class CouponResource extends Resource
 {
+    use AdminOnlyDelete;
+    use PermissionWrites;
+
+    protected static function writePermission(): string
+    {
+        return 'kelola keuangan';
+    }
+
     protected static ?string $model = Coupon::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;

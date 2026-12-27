@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\MembershipPackages;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+use App\Filament\Resources\Concerns\PermissionWrites;
+
 use App\Filament\Resources\MembershipPackages\Pages\CreateMembershipPackage;
 use App\Filament\Resources\MembershipPackages\Pages\EditMembershipPackage;
 use App\Filament\Resources\MembershipPackages\Pages\ListMembershipPackages;
@@ -17,6 +20,14 @@ use UnitEnum;
 
 class MembershipPackageResource extends Resource
 {
+    use AdminOnlyDelete;
+    use PermissionWrites;
+
+    protected static function writePermission(): string
+    {
+        return 'kelola paket';
+    }
+
     protected static ?string $model = MembershipPackage::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

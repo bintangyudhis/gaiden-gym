@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Equipment;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\Equipment\Pages\CreateEquipment;
 use App\Filament\Resources\Equipment\Pages\EditEquipment;
 use App\Filament\Resources\Equipment\Pages\ListEquipment;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class EquipmentResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = Equipment::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;

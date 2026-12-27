@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\BodyMeasurements;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\BodyMeasurements\Pages\CreateBodyMeasurement;
 use App\Filament\Resources\BodyMeasurements\Pages\EditBodyMeasurement;
 use App\Filament\Resources\BodyMeasurements\Pages\ListBodyMeasurements;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class BodyMeasurementResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = BodyMeasurement::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;

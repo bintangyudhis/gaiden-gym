@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Trainers;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\Trainers\Pages\CreateTrainer;
 use App\Filament\Resources\Trainers\Pages\EditTrainer;
 use App\Filament\Resources\Trainers\Pages\ListTrainers;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class TrainerResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = Trainer::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;

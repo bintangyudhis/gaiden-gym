@@ -1,5 +1,7 @@
 <?php
 namespace App\Filament\Resources\PaymentAttempts;
+
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
 use App\Filament\Resources\PaymentAttempts\Pages\ListPaymentAttempts;
 use App\Filament\Resources\PaymentAttempts\Tables\PaymentAttemptsTable;
 use App\Models\PaymentAttempt;

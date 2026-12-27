@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\PersonalTrainingSessions;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\PersonalTrainingSessions\Pages\CreatePersonalTrainingSession;
 use App\Filament\Resources\PersonalTrainingSessions\Pages\EditPersonalTrainingSession;
 use App\Filament\Resources\PersonalTrainingSessions\Pages\ListPersonalTrainingSessions;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class PersonalTrainingSessionResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = PersonalTrainingSession::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFire;

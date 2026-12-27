@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\CheckIns;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\CheckIns\Pages\CreateCheckIn;
 use App\Filament\Resources\CheckIns\Pages\EditCheckIn;
 use App\Filament\Resources\CheckIns\Pages\ListCheckIns;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class CheckInResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = CheckIn::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowRightOnRectangle;

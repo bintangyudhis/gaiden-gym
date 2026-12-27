@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Enquiries;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\Enquiries\Pages\CreateEnquiry;
 use App\Filament\Resources\Enquiries\Pages\EditEnquiry;
 use App\Filament\Resources\Enquiries\Pages\ListEnquiries;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class EnquiryResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = Enquiry::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;

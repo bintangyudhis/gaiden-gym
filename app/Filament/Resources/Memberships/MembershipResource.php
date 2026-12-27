@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Memberships;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\Memberships\Pages\CreateMembership;
 use App\Filament\Resources\Memberships\Pages\EditMembership;
 use App\Filament\Resources\Memberships\Pages\ListMemberships;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class MembershipResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = Membership::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;

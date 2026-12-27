@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\GymClasses;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\GymClasses\Pages\CreateGymClass;
 use App\Filament\Resources\GymClasses\Pages\EditGymClass;
 use App\Filament\Resources\GymClasses\Pages\ListGymClasses;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class GymClassResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = GymClass::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;

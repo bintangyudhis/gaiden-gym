@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\ClosureDays;
 
+use App\Filament\Resources\Concerns\AdminOnlyDelete;
+
 use App\Filament\Resources\ClosureDays\Pages\CreateClosureDay;
 use App\Filament\Resources\ClosureDays\Pages\EditClosureDay;
 use App\Filament\Resources\ClosureDays\Pages\ListClosureDays;
@@ -17,6 +19,8 @@ use UnitEnum;
 
 class ClosureDayResource extends Resource
 {
+    use AdminOnlyDelete;
+
     protected static ?string $model = ClosureDay::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
