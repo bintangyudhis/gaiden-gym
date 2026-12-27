@@ -35,7 +35,12 @@ class ReconcilePayments extends Command {
                 $this->warn($attempt->order_id.': '.$e->getMessage());
                 continue;
             }
-            $attempt = $midtrans->applyResult($attempt, $payload);
+            try {
+                $attempt = $midtrans->applyResult($attempt, $payload);
+            } catch (Throwable $e) {
+                $this->warn($attempt->order_id.': '.$e->getMessage());
+                continue;
+            }
             if ($attempt->status === 'settled') { $settled++; }
             $this->line($attempt->order_id.' -> '.$attempt->statusLabel());
         }

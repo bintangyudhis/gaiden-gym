@@ -238,4 +238,23 @@ class Day8AuditTest extends TestCase
         $this->assertSame(0, $invoice->payments()->count());
         $this->assertSame('unpaid', $invoice->refresh()->status);
     }
+
+    public function test_stale_attempt_with_wrong_amount_is_cancelled(): void
+    {
+        config(['services.midtrans.server_key' => 'SB-Mid-server-tes']);
+        \Illuminate\Support\Facades\Http::fake([
+            'app.sandbox.midtrans.com/*' => \Illuminate\Support\Facades\Http::response([
+                'token' => 'snap-baru', 'redirect_url' => 'https://example.test/bayar',
+            ]),
+        ]);
+        $invoice = Invoice::factory()->create(['amount' => 100000]);
+        $stale = PaymentAttempt::factory()->create([
+            'invoice_id' => $invoice->id, 'amount' => 80000,
+            'status' => 'pending', 'expires_at' => now()->addDay(),
+        ]);
+
+        app(MidtransService::class)->createAttempt($invoice->refresh());
+
+        $this->assertSame('cancelled', $stale->refresh()->status);
+    }
 }

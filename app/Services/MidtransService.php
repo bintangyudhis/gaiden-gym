@@ -2,6 +2,7 @@
 namespace App\Services;
 use App\Models\Invoice;
 use App\Models\PaymentAttempt;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -38,6 +39,9 @@ class MidtransService {
         if ($invoice->status === 'void') {
             throw new InvalidArgumentException('Invoice sudah dibatalkan.');
         }
+        if ($invoice->status === 'paid') {
+            throw new InvalidArgumentException('Invoice ini sudah lunas.');
+        }
         $balance = $invoice->balance();
         if ($balance <= 0) {
             throw new InvalidArgumentException('Invoice ini sudah lunas.');
@@ -46,9 +50,14 @@ class MidtransService {
         if ($active && $active->amount === $balance && $active->snap_token) {
             return $active;
         }
+        // Percobaan lama dengan jumlah yang sudah tidak cocok
+        // dimatikan supaya tidak bisa dibayar dobel.
+        $invoice->paymentAttempts()->pending()
+            ->update(['status' => 'cancelled']);
         $orderId = $invoice->number.'-'.now()->format('ymdHis').Str::upper(Str::random(4));
         $member = $invoice->member;
-        $response = Http::withBasicAuth((string) config('services.midtrans.server_key'), '')
+        try {
+            $response = Http::withBasicAuth((string) config('services.midtrans.server_key'), '')
             ->acceptJson()->timeout(15)->post($this->snapUrl(), [
                 'transaction_details' => ['order_id' => $orderId, 'gross_amount' => $balance],
                 'customer_details' => array_filter([
@@ -64,6 +73,9 @@ class MidtransService {
                 ]],
                 'expiry' => ['unit' => 'day', 'duration' => 1],
             ]);
+        } catch (ConnectionException) {
+            throw new RuntimeException('Midtrans tidak bisa dihubungi, coba lagi sebentar lagi.');
+        }
         if (! $response->successful() || ! $response->json('token')) {
             throw new RuntimeException('Midtrans menolak membuat transaksi, coba lagi sebentar lagi.');
         }
