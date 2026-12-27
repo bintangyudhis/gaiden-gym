@@ -19,7 +19,7 @@ class CouponForm
             TextInput::make('discount_percent')->label('Diskon persen')->required()
                 ->numeric()->minValue(1)->maxValue(100),
             DatePicker::make('valid_from')->label('Berlaku mulai'),
-            DatePicker::make('valid_until')->label('Berlaku sampai'),
+            DatePicker::make('valid_until')->label('Berlaku sampai')->afterOrEqual('valid_from'),
             TextInput::make('max_uses')->label('Kuota pemakaian')->numeric()->minValue(1)
                 ->helperText('Kosongkan bila tanpa batas.'),
             Toggle::make('is_active')->label('Aktif')->default(true),

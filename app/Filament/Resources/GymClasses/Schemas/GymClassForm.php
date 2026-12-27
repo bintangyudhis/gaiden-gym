@@ -21,7 +21,7 @@ class GymClassForm
                 Textarea::make('description')->label('Deskripsi')->rows(2),
                 Select::make('day_of_week')->label('Hari')->options([1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'])->required(),
                 TimePicker::make('starts_at')->label('Jam mulai')->required()->seconds(false),
-                TimePicker::make('ends_at')->label('Jam selesai')->required()->seconds(false),
+                TimePicker::make('ends_at')->label('Jam selesai')->required()->seconds(false)->after('starts_at'),
                 TextInput::make('capacity')->label('Kapasitas')->required()->numeric()->minValue(1)->default(20),
                 Toggle::make('is_active')->label('Aktif')->default(true),
         ]);

@@ -19,7 +19,7 @@ class MembershipForm
                 Select::make('member_id')->label('Member')->relationship('member', 'name')->required()->searchable(),
                 Select::make('membership_package_id')->label('Paket')->relationship('membershipPackage', 'name')->required(),
                 DatePicker::make('starts_at')->label('Mulai')->required(),
-                DatePicker::make('ends_at')->label('Berakhir')->required(),
+                DatePicker::make('ends_at')->label('Berakhir')->required()->afterOrEqual('starts_at'),
                 Select::make('status')->label('Status')->options(['active' => 'Aktif', 'expired' => 'Berakhir', 'cancelled' => 'Dibatalkan'])->required()->default('active'),
                 TextInput::make('price_paid')->label('Harga dibayar')->required()->numeric()->minValue(0)->prefix('Rp'),
         ]);

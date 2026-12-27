@@ -17,7 +17,7 @@ class InvoiceForm
     {
         return $schema->components([
                 Select::make('member_id')->label('Member')->relationship('member', 'name')->required()->searchable(),
-                TextInput::make('number')->label('Nomor invoice')->required()->maxLength(50),
+                TextInput::make('number')->label('Nomor invoice')->required()->maxLength(50)->unique(ignoreRecord: true),
                 TextInput::make('amount')->label('Jumlah')->required()->numeric()->minValue(0)->prefix('Rp'),
                 Select::make('status')->label('Status')->options(['unpaid' => 'Belum dibayar', 'paid' => 'Lunas', 'void' => 'Dibatalkan'])->required()->default('unpaid'),
                 DatePicker::make('due_date')->label('Jatuh tempo'),
