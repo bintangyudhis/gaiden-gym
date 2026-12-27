@@ -7,6 +7,7 @@ use App\Models\Member;
 use App\Models\PersonalTrainingSession;
 use App\Models\Trainer;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class PersonalTrainingService
@@ -20,10 +21,16 @@ class PersonalTrainingService
         if (! $trainer->is_active) {
             throw new InvalidArgumentException('Trainer tidak aktif.');
         }
-        if (! $member->activeMembership()) {
-            throw new InvalidArgumentException('Membership member sudah berakhir atau belum ada.');
+        if ($member->status !== 'active') {
+            throw new InvalidArgumentException('Member tidak aktif.');
         }
         $start = Carbon::parse($scheduledAt);
+        if ($start->gt(now()->addDays(60))) {
+            throw new InvalidArgumentException('Sesi hanya bisa dibooking untuk 60 hari ke depan.');
+        }
+        if (! $member->membershipOn($start)) {
+            throw new InvalidArgumentException('Membership member tidak mencakup tanggal sesi itu.');
+        }
         if ($start->isPast()) {
             throw new InvalidArgumentException('Waktu sesi sudah lewat.');
         }
@@ -34,21 +41,28 @@ class PersonalTrainingService
             throw new InvalidArgumentException('Durasi sesi harus antara 15 dan 180 menit.');
         }
         $end = $start->copy()->addMinutes($durationMinutes);
-        if ($this->overlaps('trainer_id', $trainer->id, $start, $end)) {
-            throw new InvalidArgumentException('Trainer sudah ada sesi pada waktu itu.');
-        }
-        if ($this->overlaps('member_id', $member->id, $start, $end)) {
-            throw new InvalidArgumentException('Member sudah ada sesi pada waktu itu.');
-        }
 
-        return PersonalTrainingSession::create([
-            'member_id' => $member->id,
-            'trainer_id' => $trainer->id,
-            'scheduled_at' => $start,
-            'duration_minutes' => $durationMinutes,
-            'status' => 'scheduled',
-            'focus' => $focus,
-        ]);
+        // Kunci baris trainer dan member supaya dua booking bersamaan
+        // tidak sama sama lolos dari cek bentrok.
+        return DB::transaction(function () use ($member, $trainer, $start, $end, $durationMinutes, $focus) {
+            Trainer::whereKey($trainer->id)->lockForUpdate()->firstOrFail();
+            Member::whereKey($member->id)->lockForUpdate()->firstOrFail();
+            if ($this->overlaps('trainer_id', $trainer->id, $start, $end)) {
+                throw new InvalidArgumentException('Trainer sudah ada sesi pada waktu itu.');
+            }
+            if ($this->overlaps('member_id', $member->id, $start, $end)) {
+                throw new InvalidArgumentException('Member sudah ada sesi pada waktu itu.');
+            }
+
+            return PersonalTrainingSession::create([
+                'member_id' => $member->id,
+                'trainer_id' => $trainer->id,
+                'scheduled_at' => $start,
+                'duration_minutes' => $durationMinutes,
+                'status' => 'scheduled',
+                'focus' => $focus,
+            ]);
+        });
     }
 
     public function cancel(PersonalTrainingSession $session): PersonalTrainingSession

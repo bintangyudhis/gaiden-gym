@@ -8,7 +8,9 @@ use App\Models\MembershipPackage;
 use App\Services\CheckInService;
 use App\Models\GymClass;
 use App\Services\ClassBookingService;
+use App\Models\Trainer;
 use App\Services\MembershipService;
+use App\Services\PersonalTrainingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\TestCase;
@@ -90,5 +92,22 @@ class Day8AuditTest extends TestCase
 
         $this->assertSame($first->id, $again->id);
         $this->assertSame('booked', $again->status);
+    }
+
+    public function test_pt_session_requires_membership_covering_session_date(): void
+    {
+        $member = Member::factory()->create();
+        Membership::factory()->create([
+            'member_id' => $member->id,
+            'starts_at' => now()->subDays(20)->toDateString(),
+            'ends_at' => now()->addDays(3)->toDateString(),
+        ]);
+        $trainer = Trainer::factory()->create();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('tidak mencakup tanggal sesi');
+        app(PersonalTrainingService::class)->book(
+            $member, $trainer, now()->addDays(10)->format('Y-m-d H:i')
+        );
     }
 }
