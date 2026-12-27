@@ -401,4 +401,16 @@ class Day8AuditTest extends TestCase
         $this->assertDatabaseCount('enquiries', 1);
         $this->assertDatabaseHas('enquiries', ['phone' => '081234567890']);
     }
+
+    public function test_future_membership_cannot_be_frozen(): void
+    {
+        $membership = Membership::factory()->create([
+            'starts_at' => now()->addDays(5)->toDateString(),
+            'ends_at' => now()->addDays(34)->toDateString(),
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('belum mulai');
+        app(MembershipService::class)->freeze($membership);
+    }
 }

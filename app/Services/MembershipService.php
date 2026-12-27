@@ -88,6 +88,12 @@ class MembershipService
         if ($membership->status !== 'active') {
             throw new InvalidArgumentException('Hanya membership aktif yang bisa dibekukan.');
         }
+        if ($membership->starts_at->isFuture()) {
+            throw new InvalidArgumentException('Membership yang belum mulai tidak perlu dibekukan.');
+        }
+        if ($membership->ends_at->lt(now()->startOfDay())) {
+            throw new InvalidArgumentException('Membership yang sudah berakhir tidak bisa dibekukan.');
+        }
         $membership->update(['status' => 'frozen', 'frozen_at' => now()->toDateString()]);
 
         return $membership->refresh();
