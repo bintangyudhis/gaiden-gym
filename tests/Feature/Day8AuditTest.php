@@ -9,6 +9,7 @@ use App\Models\Membership;
 use App\Models\MembershipPackage;
 use App\Services\CheckInService;
 use App\Models\GymClass;
+use App\Models\Invoice;
 use App\Services\ClassBookingService;
 use App\Services\CouponService;
 use App\Models\Trainer;
@@ -140,5 +141,29 @@ class Day8AuditTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Kuota kode kupon sudah habis');
         app(CouponService::class)->redeem($coupon);
+    }
+
+    public function test_paid_activation_writes_payment_ledger(): void
+    {
+        $member = Member::factory()->create();
+        $package = MembershipPackage::factory()->create(['price' => 300000]);
+
+        app(MembershipService::class)->activate($member, $package, true, 'tunai');
+
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame('paid', $invoice->status);
+        $this->assertSame(0, $invoice->balance());
+        $this->assertSame(300000, $invoice->paidAmount());
+    }
+
+    public function test_mark_paid_records_balance_in_ledger(): void
+    {
+        $invoice = Invoice::factory()->create(['amount' => 200000]);
+
+        app(MembershipService::class)->markPaid($invoice, 'transfer');
+
+        $this->assertSame('paid', $invoice->refresh()->status);
+        $this->assertSame(0, $invoice->balance());
+        $this->assertSame(1, $invoice->payments()->count());
     }
 }

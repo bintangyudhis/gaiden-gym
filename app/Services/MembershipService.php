@@ -8,6 +8,8 @@ use App\Models\Membership;
 use App\Models\Coupon;
 use App\Models\MembershipPackage;
 use App\Models\MembershipReminder;
+use App\Models\Payment;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -47,7 +49,7 @@ class MembershipService
                 'price_paid' => $price,
             ]);
 
-            Invoice::create([
+            $invoice = Invoice::create([
                 'member_id' => $member->id,
                 'membership_id' => $membership->id,
                 'number' => $this->nextInvoiceNumber(),
@@ -57,6 +59,20 @@ class MembershipService
                 'paid_at' => $paid ? now() : null,
                 'payment_method' => $paid ? $paymentMethod : null,
             ]);
+            if ($paid && $price > 0) {
+                // Invoice lunas wajib punya baris ledger, kalau tidak
+                // sisa bayarnya terbaca penuh dan bisa ditagih lagi.
+                Payment::create([
+                    'invoice_id' => $invoice->id,
+                    'member_id' => $member->id,
+                    'reference' => 'AKTIVASI-'.$invoice->number.'-'.Str::upper(Str::random(6)),
+                    'amount' => $price,
+                    'method' => $paymentMethod ?: 'tunai',
+                    'status' => 'confirmed',
+                    'paid_at' => now(),
+                    'note' => 'Pembayaran saat aktivasi membership',
+                ]);
+            }
 
             if ($coupon) {
                 app(CouponService::class)->redeem($coupon);
@@ -144,11 +160,16 @@ class MembershipService
         if ($invoice->status === 'void') {
             throw new InvalidArgumentException('Invoice sudah dibatalkan.');
         }
-        $invoice->update([
-            'status' => 'paid',
-            'paid_at' => now(),
-            'payment_method' => $paymentMethod,
-        ]);
+        if (! in_array($paymentMethod, PaymentService::METHODS, true)) {
+            throw new InvalidArgumentException('Metode pembayaran tidak dikenal.');
+        }
+        // Lewat ledger supaya sisa bayar, riwayat, dan bukti bayar
+        // konsisten dengan pembayaran cicilan biasa.
+        if ($invoice->balance() > 0) {
+            app(PaymentService::class)->record($invoice, $invoice->balance(), $paymentMethod);
+        } else {
+            $invoice->update(['status' => 'paid', 'paid_at' => now(), 'payment_method' => $paymentMethod]);
+        }
 
         return $invoice->refresh();
     }
