@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\ClassBookingService;
 use App\Services\ClosureService;
 use App\Services\ReportService;
+use App\Services\WhatsAppSender;
 use App\Services\CouponService;
 use App\Services\MidtransService;
 use App\Services\NotificationDispatcher;
@@ -370,5 +371,22 @@ class Day8AuditTest extends TestCase
 
         $this->assertSame('skipped', $result);
         $this->assertSame('sending', $item->refresh()->status);
+    }
+
+    public function test_whatsapp_body_status_false_is_a_failure(): void
+    {
+        config([
+            'services.whatsapp.api_url' => 'https://wa.example.test/send',
+            'services.whatsapp.api_token' => 'token-tes',
+        ]);
+        \Illuminate\Support\Facades\Http::fake([
+            'wa.example.test/*' => \Illuminate\Support\Facades\Http::response([
+                'status' => false, 'message' => 'nomor tidak terdaftar',
+            ]),
+        ]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('nomor tidak terdaftar');
+        app(WhatsAppSender::class)->send('081200000000', 'Halo');
     }
 }

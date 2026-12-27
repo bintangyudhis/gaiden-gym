@@ -34,5 +34,11 @@ class WhatsAppSender {
         if (! $response->successful()) {
             throw new RuntimeException('API WhatsApp menolak kiriman, status '.$response->status().'.');
         }
+        // Sebagian penyedia membalas 200 dengan status false di
+        // badan JSON, itu tetap kegagalan, bukan terkirim.
+        if ($response->json('status') === false) {
+            throw new RuntimeException('API WhatsApp menolak kiriman: '
+                .($response->json('message') ?: $response->json('reason') ?: 'tanpa alasan').'.');
+        }
     }
 }
