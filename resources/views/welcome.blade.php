@@ -85,6 +85,7 @@
     @endif
     <form method="post" action="{{ route('enquiry.store') }}">
         @csrf
+        <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <label>Nama <input name="name" placeholder="Nama" value="{{ old('name') }}" required></label>
         @error('name')<span class="error">{{ $message }}</span>@enderror
         <label>Nomor WhatsApp <input name="phone" placeholder="Nomor WhatsApp" value="{{ old('phone') }}" required></label>

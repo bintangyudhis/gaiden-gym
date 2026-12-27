@@ -389,4 +389,16 @@ class Day8AuditTest extends TestCase
         $this->expectExceptionMessage('nomor tidak terdaftar');
         app(WhatsAppSender::class)->send('081200000000', 'Halo');
     }
+
+    public function test_enquiry_honeypot_and_duplicate_guard(): void
+    {
+        $payload = ['name' => 'Calon', 'phone' => '0812 3456 7890'];
+        $this->post('/enquiry', $payload)->assertSessionHas('sukses');
+        $this->post('/enquiry', $payload)->assertSessionHas('sukses');
+        $this->post('/enquiry', $payload + ['website' => 'http://spam.example'])
+            ->assertSessionHas('sukses');
+
+        $this->assertDatabaseCount('enquiries', 1);
+        $this->assertDatabaseHas('enquiries', ['phone' => '081234567890']);
+    }
 }

@@ -23,7 +23,7 @@ class ApiDanHalamanTest extends TestCase
 
     public function test_enquiry_form_stores_and_validates(): void
     {
-        $this->post('/enquiry', ['name' => 'A', 'phone' => '0812'])
+        $this->post('/enquiry', ['name' => 'A', 'phone' => '081234567890'])
             ->assertRedirect()
             ->assertSessionHas('sukses');
         $this->assertDatabaseHas('enquiries', ['name' => 'A', 'status' => 'new']);
