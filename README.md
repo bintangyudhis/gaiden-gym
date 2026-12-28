@@ -311,6 +311,30 @@ Batasan jujur sebelum dipakai sungguhan:
 - Hosting belum dipasang. Sesuai rencana, hosting semua proyek
   dilakukan di tahap akhir memakai cPanel atau VPS.
 
+## Checklist sebelum go-live
+
+Urutan cek pemilik sebelum menerima member dan pembayaran sungguhan,
+berdasarkan batasan terbuka di atas:
+
+1. Ganti kata sandi semua akun demo, lalu pastikan seeder demo tidak
+   dijalankan di lingkungan produksi.
+2. Jalankan `npm run build` dan audit dependensi Composer di mesin
+   pemilik, perbaiki temuan yang muncul sebelum deploy.
+3. Buka panel Filament di browser sungguhan dan coba alur utama:
+   tambah member, buat invoice, booking kelas, dan check-in.
+4. Isi `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY` sandbox,
+   pasang Notification URL, lalu uji satu pembayaran sandbox sampai
+   invoice menjadi lunas lewat notifikasi terverifikasi. Baru
+   sesudah itu ganti ke kunci produksi dan
+   `MIDTRANS_IS_PRODUCTION=true`.
+5. Isi `WHATSAPP_API_URL` dan `WHATSAPP_API_TOKEN`, lalu kirim satu
+   notifikasi asli dan pastikan antrean di panel Antrean Notifikasi
+   berubah terkirim, bukan menunggu atau gagal.
+6. Pastikan penjadwal Laravel berjalan di server, karena perintah
+   `gym:kirim-notifikasi` tiap lima menit dan `gym:cek-pembayaran`
+   tiap jam bergantung padanya. Tanpa penjadwal, notifikasi menumpuk
+   dan pembayaran yang notifikasinya hilang tidak direkonsiliasi.
+
 ## Dependensi utama
 
 - PHP ^8.3
