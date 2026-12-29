@@ -334,6 +334,10 @@ berdasarkan batasan terbuka di atas:
    `gym:kirim-notifikasi` tiap lima menit dan `gym:cek-pembayaran`
    tiap jam bergantung padanya. Tanpa penjadwal, notifikasi menumpuk
    dan pembayaran yang notifikasinya hilang tidak direkonsiliasi.
+7. Pasang cadangan database terjadwal di luar server aplikasi,
+   lalu uji pulihkan satu cadangan ke database kosong dan pastikan
+   data member, invoice, dan booking terbaca. Cadangan yang belum
+   pernah diuji pulih belum bisa diandalkan saat server bermasalah.
 
 ## Dependensi utama
 
