@@ -338,6 +338,11 @@ berdasarkan batasan terbuka di atas:
    lalu uji pulihkan satu cadangan ke database kosong dan pastikan
    data member, invoice, dan booking terbaca. Cadangan yang belum
    pernah diuji pulih belum bisa diandalkan saat server bermasalah.
+8. Di berkas `.env` server, set `APP_ENV=production`,
+   `APP_DEBUG=false`, `APP_URL` ke alamat HTTPS domain asli, dan
+   `SESSION_SECURE_COOKIE=true`, lalu uji login panel dari domain
+   itu. Nilai bawaan `.env.example` masih untuk lokal, jadi sesi
+   dan tautan yang dibuat aplikasi bisa salah alamat bila dibiarkan.
 
 ## Dependensi utama
 
